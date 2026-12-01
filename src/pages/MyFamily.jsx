@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Users, UserPlus, Pencil, Trash2, X, Mail, Phone, MapPin, GraduationCap, Briefcase, ArrowRightLeft, School, Building2 } from "lucide-react";
+import { Users, UserPlus, Pencil, Trash2, X, Mail, Phone, MapPin, GraduationCap, Briefcase, ArrowRightLeft, School, Building2, Camera, Loader2 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import RequestTransferModal from "@/components/RequestTransferModal";
 import { base44 } from "@/api/base44Client";
@@ -68,6 +68,14 @@ const L = {
     companyName: "Company name",
     maritalStatus: "Marital Status",
     address: "Address",
+    photo: "Photo",
+    photoUpload: "Upload photo",
+    photoChange: "Change photo",
+    photoRemove: "Remove photo",
+    photoUploading: "Uploading...",
+    photoHint: "JPG, PNG, WebP or GIF, up to 5 MB. This photo is shown on the home page on their birthday (members aged 18+).",
+    photoFailed: "Photo upload failed",
+    photoOf: "Photo of",
     select: "Select...",
     cancel: "Cancel",
     updateMember: "Update Member",
@@ -135,6 +143,14 @@ const L = {
     companyName: "कंपनी का नाम",
     maritalStatus: "वैवाहिक स्थिति",
     address: "पता",
+    photo: "फ़ोटो",
+    photoUpload: "फ़ोटो अपलोड करें",
+    photoChange: "फ़ोटो बदलें",
+    photoRemove: "फ़ोटो हटाएँ",
+    photoUploading: "अपलोड हो रही है...",
+    photoHint: "JPG, PNG, WebP या GIF, 5 MB तक। यही फ़ोटो उनके जन्मदिन पर होम पेज पर दिखेगी (18+ आयु के सदस्य)।",
+    photoFailed: "फ़ोटो अपलोड नहीं हो सकी",
+    photoOf: "फ़ोटो:",
     select: "चुनें...",
     cancel: "रद्द करें",
     updateMember: "सदस्य अपडेट करें",
@@ -177,7 +193,7 @@ const L = {
   },
 };
 
-const emptyForm = { name: "", relationship: "", gender: "", dob: "", mobile: "", email: "", education: "", occupation: "", schoolCollege: "", companyName: "", maritalStatus: "", address: "" };
+const emptyForm = { name: "", relationship: "", gender: "", dob: "", mobile: "", email: "", education: "", occupation: "", schoolCollege: "", companyName: "", maritalStatus: "", address: "", photoUrl: "" };
 
 function isDuplicateName(name, members, exceptId = null) {
   const key = name.trim().toLowerCase();
@@ -272,6 +288,23 @@ export default function MyFamily() {
     return form.relationship && !list.includes(form.relationship) ? [...list, form.relationship] : list;
   })();
   const [prefilled, setPrefilled] = useState({ address: false, mobile: false });
+  // The member's photo: uploaded as soon as it is chosen (POST /uploads), saved with the member.
+  const photoInput = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const choosePhoto = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { fileUrl } = await base44.integrations.Core.UploadPublicFile({ file });
+      setForm((current) => ({ ...current, photoUrl: fileUrl }));
+    } catch (err) {
+      toast({ title: t.photoFailed, description: translateError(err.message, lang), variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   // A new member usually shares the family's address and (for children) the owner's mobile: both start filled in from
   // the owner's record (else the family's), and stay editable.
@@ -291,6 +324,7 @@ export default function MyFamily() {
       name: m.name || "", relationship: m.relationship || "", gender: m.gender || "",
       dob: m.dob || "", mobile: m.mobile || "", email: m.email || "",
       education: m.education || "", occupation: m.occupation || "", schoolCollege: m.schoolCollege || "", companyName: m.companyName || "", maritalStatus: m.maritalStatus || "", address: m.address || "",
+      photoUrl: m.photoUrl || "",
     });
     setShowForm(true);
   };
@@ -337,6 +371,8 @@ export default function MyFamily() {
         // A son or daughter under 18 (or without a birth date) has no marital status.
         maritalStatus: impliesMarried(form.relationship) ? "MARRIED" : asksMaritalStatus(form.relationship, form.dob) ? form.maritalStatus || null : null,
         address: form.address,
+        // "" removes the photo.
+        photoUrl: form.photoUrl || "",
       };
       if (editing) {
         await base44.entities.FamilyMember.update(editing.id, payload);
@@ -414,9 +450,13 @@ export default function MyFamily() {
         {members.map((m) => (
           <div key={m.id} className="premium-card group p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
             <div className="flex items-start gap-3">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-maroon/10 ring-1 ring-gold/20">
-                <Users className="h-6 w-6 text-maroon" />
-              </div>
+              {m.photoUrl ? (
+                <img src={m.photoUrl} alt={`${t.photoOf} ${m.name}`} loading="lazy" className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-gold/40" />
+              ) : (
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-maroon/10 ring-1 ring-gold/20">
+                  <Users className="h-6 w-6 text-maroon" />
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold text-foreground">{m.name}</div>
                 <div className="text-xs text-muted-foreground">{relLabel(m.relationship)}{m.gender ? ` · ${genderLabel(m.gender)}` : ""}{m.maritalStatus ? ` · ${optionLabel(MARITAL_STATUSES, m.maritalStatus, lang)}` : ""}</div>
@@ -476,6 +516,29 @@ export default function MyFamily() {
               <button onClick={() => setShowForm(false)} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid gap-3 px-6 py-5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.photo}</span>
+                <div className="mt-1.5 flex items-center gap-4">
+                  {form.photoUrl ? (
+                    <img src={form.photoUrl} alt={`${t.photoOf} ${form.name}`} data-testid="member-photo-preview" className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-2 ring-gold/50" />
+                  ) : (
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-maroon/10 ring-1 ring-gold/20"><Camera className="h-7 w-7 text-maroon/60" /></div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <input ref={photoInput} id="member-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t.photoUpload} className="hidden" onChange={choosePhoto} />
+                    <button type="button" onClick={() => photoInput.current?.click()} disabled={uploading} className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 px-4 py-2 text-xs font-semibold text-maroon hover:bg-gold/10 disabled:opacity-60">
+                      {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+                      {uploading ? t.photoUploading : form.photoUrl ? t.photoChange : t.photoUpload}
+                    </button>
+                    {form.photoUrl && !uploading && (
+                      <button type="button" onClick={() => setForm({ ...form, photoUrl: "" })} className="inline-flex items-center gap-1.5 rounded-full border border-destructive/30 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">
+                        <Trash2 className="h-3.5 w-3.5" /> {t.photoRemove}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-1.5 text-[0.65rem] text-muted-foreground">{t.photoHint}</p>
+              </div>
               <div className="sm:col-span-2">
                 <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.name} *</label>
                 <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t.namePh} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
@@ -549,7 +612,7 @@ export default function MyFamily() {
             </div>
             <div className="sticky bottom-0 flex gap-2 border-t border-gold/20 bg-card px-6 py-4">
               <button onClick={() => setShowForm(false)} className="flex-1 rounded-full border border-gold/40 px-4 py-2.5 text-sm font-semibold text-maroon hover:bg-gold/10">{t.cancel}</button>
-              <button onClick={submit} disabled={submitting} className="flex-1 rounded-full bg-maroon px-4 py-2.5 text-sm font-semibold text-cream hover:bg-maroon-dark disabled:opacity-60">
+              <button onClick={submit} disabled={submitting || uploading} className="flex-1 rounded-full bg-maroon px-4 py-2.5 text-sm font-semibold text-cream hover:bg-maroon-dark disabled:opacity-60">
                 {submitting ? t.saving : editing ? t.updateMember : t.addMember}
               </button>
             </div>

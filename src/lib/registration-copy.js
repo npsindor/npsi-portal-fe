@@ -405,6 +405,7 @@ export const regCopy = {
 
 // Server errors are English; Hindi users see these translations (unknown messages are shown as they are).
 const serverErrorsHi = {
+  'The photo must be an image uploaded to the portal.': 'फ़ोटो पोर्टल पर अपलोड की गई इमेज होनी चाहिए।',
   'Your account is registered as an NPS Family Member. Please use Family Member Login to access your account.': 'आपका खाता एनपीएस परिवार सदस्य के रूप में पंजीकृत है। अपने खाते में जाने के लिए परिवार सदस्य लॉगिन का उपयोग करें।',
   'Your account is registered as an NPS Student. Please use Student Login to access your account.': 'आपका खाता एनपीएस विद्यार्थी के रूप में पंजीकृत है। अपने खाते में जाने के लिए विद्यार्थी लॉगिन का उपयोग करें।',
   'Administrator accounts sign in through Family Member Login.': 'प्रशासक खाते परिवार सदस्य लॉगिन से ही लॉगिन करते हैं।',
