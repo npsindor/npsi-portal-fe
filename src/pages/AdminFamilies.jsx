@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Users, Eye, X, Plus, Pencil, Trash2, Loader2, KeyRound } from "lucide-react";
+import { Eye, X, Plus, Pencil, Trash2, Loader2, KeyRound } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
+import MemberDetails from "@/components/admin/MemberDetails";
 import { base44 } from "@/api/base44Client";
 import SearchBox from "@/components/admin/SearchBox";
 import { isSuperAdmin } from "@/lib/admin-access";
@@ -434,7 +435,7 @@ export default function AdminFamilies() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={() => setSelected(null)}>
-          <div className="h-full w-full max-w-md overflow-y-auto bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="h-full w-full max-w-xl overflow-y-auto bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs uppercase tracking-wide text-muted-foreground">{t.family}</div>
@@ -473,15 +474,10 @@ export default function AdminFamilies() {
                 )}
                 <div className="mt-2 space-y-2">
                   {members.map((m) => (
-                    <div key={m.id} className="flex items-center gap-3 rounded-lg border border-border p-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-maroon/10"><Users className="h-4 w-4 text-maroon" /></div>
-                      <div className="flex-1">
-                        <div className="text-sm font-medium text-foreground">{m.name}</div>
-                        <div className="text-xs text-muted-foreground">{m.relationship} · {m.membershipId}</div>
-                        {(m.mobile || m.email) && <div className="truncate text-xs text-muted-foreground">{[m.mobile, m.email].filter(Boolean).join(" · ")}</div>}
-                      </div>
-                      <div className="flex flex-col items-end gap-1.5">
-                        <StatusBadge status={m.status} />
+                    <div key={m.id}>
+                      {/* Everything the family entered for this member (Add / Edit Member). */}
+                      <MemberDetails member={m} lang={lang} />
+                      <div className="mt-1.5 flex justify-end">
                         {m.status === "PENDING" && (
                           <div className="flex gap-1.5">
                             <button type="button" disabled={statusBusy === m.id} onClick={() => setMemberStatus(m, "ACTIVE")} className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">

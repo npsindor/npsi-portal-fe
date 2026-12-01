@@ -26,6 +26,8 @@ export default function AdminLayout() {
     { label: t("admin.dashboard"), path: "/admin", icon: LayoutDashboard },
     { label: t("admin.registrations"), path: "/admin/applications", icon: FileCheck },
     { label: t("admin.families"), path: "/admin/families", icon: Users },
+    // Super admin only (not a sub-admin area): every member of every family with all details.
+    { label: lang === "hi" ? "परिवार सदस्य (सभी)" : "Family Members (all)", path: "/admin/family-members", icon: UsersRound },
     { label: t("admin.students"), path: "/admin/students", icon: GraduationCap },
     { label: t("admin.transfers"), path: "/admin/transfers", icon: ArrowRightLeft },
     { label: lang === "hi" ? "रजिस्ट्रेशन भुगतान" : "Registration payments", path: "/admin/registration-payments", icon: FileCheck },
