@@ -81,12 +81,19 @@ export default function AdminFeedback() {
     }
   };
 
+  // Every feedback sent from one IP address (spotting repeated or fake feedback): search by it across all tabs.
+  const showSameIp = (ip) => {
+    setFilter("All");
+    setSearch(ip);
+    setSelected(null);
+  };
 
   const visible = all.filter((f) => {
     if (filter === "Archived") { if (!f.archived) return false; }
     else if (f.archived) return false;
     else if (filter !== "All" && f.status !== filter) return false;
-    if (search && !f.memberName?.toLowerCase().includes(search.toLowerCase()) && !f.message?.toLowerCase().includes(search.toLowerCase())) return false;
+    const q = search.trim().toLowerCase();
+    if (q && !f.memberName?.toLowerCase().includes(q) && !f.message?.toLowerCase().includes(q) && !f.submitterIp?.toLowerCase().includes(q)) return false;
     if ((dateFrom || dateTo) && !inDateRange(f.submittedDate, dateFrom, dateTo)) return false;
     return true;
   });
@@ -103,6 +110,7 @@ export default function AdminFeedback() {
     { key: "subject", label: t("fbAdmin.thSubject") },
     { key: "submittedDate", label: t("fbAdmin.thDate") },
     { key: "status", label: t("fbAdmin.thStatus") },
+    { key: "submitterIp", label: t("fbAdmin.ip") },
   ];
 
   return (
@@ -160,6 +168,7 @@ export default function AdminFeedback() {
                 <td className="px-4 py-3">
                   <div className="font-medium text-foreground">{f.memberName}</div>
                   <div className="text-xs text-muted-foreground">{f.email || ""}</div>
+                  {f.submitterIp && <div className="font-mono text-[11px] text-muted-foreground" title={t("fbAdmin.ip")}>IP {f.submitterIp}</div>}
                 </td>
                 <td className="px-4 py-3">
                   {f.subject && <div className="font-medium text-foreground line-clamp-1">{f.subject}</div>}
@@ -199,6 +208,19 @@ export default function AdminFeedback() {
             <div className="mt-4 space-y-3 text-sm">
               <div><span className="text-muted-foreground">{t("fbAdmin.thMember")}:</span> <span className="font-medium">{selected.memberName}</span></div>
               {selected.email && <div><span className="text-muted-foreground">Email:</span> {selected.email}</div>}
+              <div>
+                <span className="text-muted-foreground">{t("fbAdmin.ip")}:</span>{" "}
+                {selected.submitterIp ? (
+                  <>
+                    <span className="font-mono text-xs" data-testid="feedback-ip">{selected.submitterIp}</span>{" "}
+                    <button type="button" onClick={() => showSameIp(selected.submitterIp)} className="text-xs font-semibold text-maroon hover:underline">
+                      {t("fbAdmin.ipSame")} ({all.filter((f) => f.submitterIp === selected.submitterIp).length})
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs text-muted-foreground">{t("fbAdmin.ipNone")}</span>
+                )}
+              </div>
               {selected.feedbackType && <div><span className="text-muted-foreground">{t("fb.type")}:</span> {t(`fb.types.${selected.feedbackType}`)}</div>}
               {selected.subject && <div className="font-semibold text-foreground">{selected.subject}</div>}
               <div className="rounded-xl border border-border bg-cream p-3 text-foreground">{selected.message}</div>
