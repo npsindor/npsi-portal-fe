@@ -61,7 +61,8 @@ function BirthdayCard({ person, t }) {
   );
 }
 
-// Home page "Today Birthday" column: a greeting card (photo + name in the middle) for each adult member of the families
+// Home page "Today Birthday" column: a greeting card (photo + name in the middle) for each member (any age, the head or a
+// member the family added) of the families
 // an administrator chose to show whose birthday is today (India time). No birth date or age is shown.
 // More than one birthday: A to Z by name, in a slider that moves on by itself (pauses on hover, focus or touch).
 export default function TodayBirthdays() {

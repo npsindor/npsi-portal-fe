@@ -184,3 +184,25 @@ test('people who asked for less motion: the slider stays still until they move i
   await page.getByRole('button', { name: 'अगला जन्मदिन' }).click();
   await expect(activeSlide(page, 'आज जन्मदिन')).toHaveAttribute('aria-label', '3 में से 2');
 });
+
+test('Today Birthday shows every member the server sends for today (a child or a member the family added), each once', async ({ page }) => {
+  await en(page);
+  const today = [
+    { id: 'c1', name: 'Drashti Patidar', place: 'Borawan', photoUrl: null },
+    { id: 'h1', name: 'Krishna Patidar', place: 'Indore', photoUrl: null },
+    { id: 'a1', name: 'Neha Patidar', place: 'Kasrawad', photoUrl: null },
+  ];
+  await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN, 'GET /home-members/family-heads': [], 'GET /home-members/birthdays': today });
+  await page.goto('/');
+  const section = page.locator('section[aria-labelledby="today-birthday-title"]');
+  await expect(section).toContainText('3 birthdays today');
+  for (const person of today) await expect(section.getByRole('img', { name: person.name }).first()).toBeAttached();
+});
+
+test('the Privacy Policy says birthdays may show children’s name and photo, never a date of birth or age', async ({ page }) => {
+  await en(page);
+  await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN });
+  await page.goto('/privacy');
+  await expect(page.getByText(/name and photo of family members \(including children\) on their birthday/)).toBeVisible();
+  await expect(page.getByText(/a family can ask the Sangathan to hide it/)).toBeVisible();
+});
