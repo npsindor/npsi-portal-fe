@@ -1,7 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
   <head>
     <meta charset="UTF-8" />
+    <!-- The site has its own हिंदी/EN switch. Browser translation rewrites the page text under React, which then
+         crashes to a blank page on the next screen change (seen on Android Chrome after the registration code). -->
+    <meta name="google" content="notranslate" />
 
     <!-- Favicons -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />

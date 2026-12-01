@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
+import AppErrorBoundary from '@/components/AppErrorBoundary'
 // Fonts are bundled with the site (no request to Google, which would see every visitor).
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
@@ -23,5 +24,7 @@ if (Capacitor.isNativePlatform()) {
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <App />
+  <AppErrorBoundary>
+    <App />
+  </AppErrorBoundary>
 )
