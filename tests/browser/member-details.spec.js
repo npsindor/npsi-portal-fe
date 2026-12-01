@@ -12,15 +12,18 @@ const MEMBERS = [
   member({ id: 'm3', name: 'Young Child', relationship: 'Son', status: 'PENDING', dob: '2019-03-04', maritalStatus: 'UNMARRIED', education: '1st' }),
   member({ id: 'm4', name: 'Married Adult', relationship: 'Daughter', gender: 'Female', status: 'PENDING', dob: '1995-05-06', maritalStatus: 'MARRIED' }),
   member({ id: 'm5', name: 'Not Given', relationship: 'Brother', status: 'PENDING', dob: '1990-07-08' }),
+  member({ id: 'm6', name: 'Single Adult', relationship: 'Brother', status: 'PENDING', dob: '1992-09-10', maritalStatus: 'SINGLE' }),
 ];
 const NOTE = /Waiting for admin approval/;
 const card = (page, name) => page.locator('.premium-card').filter({ has: page.getByText(name, { exact: true }) });
 
-test('the approval note shows only on a pending unmarried adult (18+), not on children, married or unknown members', async ({ page }) => {
+test('the approval note shows only on a pending unmarried or single adult (18+), not on children, married or unknown members', async ({ page }) => {
   await en(page);
   await mockApi(page, { 'GET /auth/me': MEMBER, 'GET /me/family': { family: FAMILY, members: MEMBERS } });
   await page.goto('/portal/family');
   await expect(card(page, 'Unmarried Adult').getByText(NOTE)).toBeVisible();
+  await expect(card(page, 'Single Adult').getByText(NOTE)).toBeVisible();
+  await expect(card(page, 'Single Adult')).toContainText('Brother · Male · Single');
   for (const name of ['Young Child', 'Married Adult', 'Not Given', 'Subhash Patidar']) await expect(card(page, name).getByText(NOTE)).toHaveCount(0);
   await expect(card(page, 'Married Adult')).toContainText('Daughter · Female · Married');
   await expect(card(page, 'Young Child')).toContainText('1st');
@@ -41,7 +44,7 @@ test('add member: education, occupation and marital status are lists, and the ch
     'Graduate (Pursuing)', 'Graduate', 'Post Graduate (Pursuing)', 'Post Graduate',
   ]);
   expect(await values('member-occupation')).toEqual(['Business', 'Government Job', 'Private Job', 'Retired', 'Student', 'Shopkeeper', 'Doctor', 'Housewife']);
-  expect(await values('member-maritalStatus')).toEqual(['MARRIED', 'UNMARRIED']);
+  expect(await values('member-maritalStatus')).toEqual(['MARRIED', 'UNMARRIED', 'SINGLE']);
   await page.getByPlaceholder('Full name').fill('Abhinandan Patidar');
   await page.locator('select').first().selectOption('Son');
   await page.locator('input[type=date]').fill('2000-01-02');
@@ -52,6 +55,48 @@ test('add member: education, occupation and marital status are lists, and the ch
   await expect.poll(() => calls.find((call) => call.key === 'POST /family-members')?.body).toMatchObject({
     name: 'Abhinandan Patidar', relationship: 'Son', education: 'UKG', occupation: 'Student', maritalStatus: 'UNMARRIED', familyId: FAMILY.familyId,
   });
+});
+
+test('Single is chosen, saved, loads back on edit and can be changed', async ({ page }) => {
+  await en(page);
+  const calls = await mockApi(page, {
+    'GET /auth/me': MEMBER,
+    'GET /me/family': { family: FAMILY, members: MEMBERS },
+    'POST /family-members': { status: 201, body: member({ id: 'm9', name: 'Ravi Patidar', relationship: 'Brother', maritalStatus: 'SINGLE' }) },
+    'PATCH /family-members/m6': { status: 200, body: member({ id: 'm6', name: 'Single Adult', relationship: 'Brother', maritalStatus: 'UNMARRIED' }) },
+  });
+  await page.goto('/portal/family');
+  await page.getByRole('button', { name: 'Add Member' }).first().click();
+  await page.getByPlaceholder('Full name').fill('Ravi Patidar');
+  await page.locator('#member-relationship').selectOption('Brother');
+  await page.locator('input[type=date]').fill('1993-04-05');
+  await page.locator('#member-maritalStatus').selectOption('SINGLE');
+  await page.locator('.sticky.bottom-0').getByRole('button', { name: 'Add Member' }).click();
+  await expect.poll(() => calls.find((call) => call.key === 'POST /family-members')?.body).toMatchObject({ name: 'Ravi Patidar', maritalStatus: 'SINGLE' });
+  await card(page, 'Single Adult').getByRole('button', { name: 'Edit' }).click();
+  await expect(page.locator('#member-maritalStatus')).toHaveValue('SINGLE');
+  await page.locator('#member-maritalStatus').selectOption('UNMARRIED');
+  await page.locator('.sticky.bottom-0').getByRole('button', { name: 'Update Member' }).click();
+  await expect.poll(() => calls.find((call) => call.key === 'PATCH /family-members/m6')?.body).toMatchObject({ maritalStatus: 'UNMARRIED' });
+});
+
+test('a spouse is always Married, even if Single was picked before choosing the relationship', async ({ page }) => {
+  await en(page);
+  const calls = await mockApi(page, {
+    'GET /auth/me': MEMBER,
+    'GET /me/family': { family: FAMILY, members: MEMBERS },
+    'POST /family-members': { status: 201, body: member({ id: 'm10', name: 'Sita Patidar', relationship: 'Spouse', maritalStatus: 'MARRIED' }) },
+  });
+  await page.goto('/portal/family');
+  await page.getByRole('button', { name: 'Add Member' }).first().click();
+  await page.getByPlaceholder('Full name').fill('Sita Patidar');
+  await page.locator('#member-relationship').selectOption('Brother');
+  await page.locator('input[type=date]').fill('1990-01-01');
+  await page.locator('#member-maritalStatus').selectOption('SINGLE');
+  await page.locator('#member-relationship').selectOption('Spouse');
+  await expect(page.locator('#member-maritalStatus')).toHaveCount(0);
+  await page.locator('.sticky.bottom-0').getByRole('button', { name: 'Add Member' }).click();
+  await expect.poll(() => calls.find((call) => call.key === 'POST /family-members')?.body).toMatchObject({ relationship: 'Spouse', maritalStatus: 'MARRIED' });
 });
 
 test('editing a member keeps an education / occupation typed before the lists existed', async ({ page }) => {
@@ -71,6 +116,7 @@ test('Hindi: the lists are in Hindi and still save the same values', async ({ pa
   await page.getByRole('button', { name: 'सदस्य जोड़ें' }).first().click();
   await expect(page.locator('#member-occupation option[value="Government Job"]')).toHaveText('सरकारी नौकरी');
   await expect(page.locator('#member-maritalStatus option[value="UNMARRIED"]')).toHaveText('अविवाहित');
+  await expect(page.locator('#member-maritalStatus option[value="SINGLE"]')).toHaveText('सिंगल (एकल)');
   await expect(page.locator('#member-education option[value="10th"]')).toHaveText('कक्षा 10');
 });
 
