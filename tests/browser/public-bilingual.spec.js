@@ -93,12 +93,23 @@ for (const lang of ['en', 'hi']) {
         await submit.click();
         await expect(page.getByRole('alert')).toHaveText(hi ? 'उत्तर देने के लिए ईमेल या मोबाइल नंबर दें।' : 'Give an email or mobile number so we can reply.');
         await page.locator('#contact-mobile').fill('9876543210');
+      } else {
+        // Share your feedback: the mobile number is required (marked *), and must be 10 digits.
+        await expect(page.locator('#feedback-mobile')).toHaveAttribute('required', '');
+        await expect(page.getByText(hi ? 'मोबाइल नंबर *' : 'Mobile number *')).toBeVisible();
+        await page.locator('#feedback-email').fill('visitor@example.com');
+        await submit.click();
+        await expect(page.getByRole('alert')).toHaveText(hi ? 'कृपया अपना 10 अंकों का मोबाइल नंबर दें।' : 'Please enter your 10-digit mobile number.');
+        await page.locator('#feedback-mobile').fill('98765');
+        await submit.click();
+        await expect(page.getByRole('alert')).toHaveText(hi ? 'मान्य 10 अंकों का मोबाइल नंबर दें।' : 'Enter a valid 10-digit mobile number.');
+        await page.locator('#feedback-mobile').fill('9876543210');
       }
       await page.getByRole('checkbox').check();
       await submit.click();
       await expect(page.getByRole('status')).toContainText('FB-000042');
       expect(sent).toHaveLength(1);
-      expect(sent[0]).toMatchObject({ kind: kind === 'contact' ? 'CONTACT' : 'FEEDBACK', consent: true, lang });
+      expect(sent[0]).toMatchObject({ kind: kind === 'contact' ? 'CONTACT' : 'FEEDBACK', consent: true, lang, mobile: '9876543210' });
       expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('nps-demo')))).toEqual([]);
     });
   }

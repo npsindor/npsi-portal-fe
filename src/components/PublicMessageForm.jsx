@@ -10,14 +10,14 @@ import { normalizeField } from "@/lib/utils";
 const copy = {
   en: {
     contact: 'Send us a message', feedback: 'Share your feedback', note: 'Your message reaches the Sangathan office (Admin → Feedback). We reply by email or phone.',
-    name: 'Name (optional)', email: 'Email', mobile: 'Mobile', replyHint: 'Give an email or mobile number so we can reply.', type: 'Topic', subject: 'Subject (optional)', message: 'Message *',
+    name: 'Name (optional)', email: 'Email', mobile: 'Mobile', mobileRequired: 'Mobile number *', mobileMissing: 'Please enter your 10-digit mobile number.', mobileInvalid: 'Enter a valid 10-digit mobile number.', replyHint: 'Give an email or mobile number so we can reply.', type: 'Topic', subject: 'Subject (optional)', message: 'Message *',
     consent: 'I agree that the Sangathan may use these details only to respond to this message.', submit: 'Send message', sent: 'Thank you. Your message has been received. Reference:',
     contactTypes: ['General', 'Membership', 'Events', 'Community services', 'Website help'], feedbackTypes: ['Suggestion', 'Website', 'Events', 'Services', 'Other'],
     error: 'The message could not be sent. Please try again.',
   },
   hi: {
     contact: 'हमें संदेश भेजें', feedback: 'अपना सुझाव साझा करें', note: 'आपका संदेश संगठन कार्यालय (एडमिन → सुझाव) तक पहुँचता है। हम ईमेल या फ़ोन से उत्तर देते हैं।',
-    name: 'नाम (वैकल्पिक)', email: 'ईमेल', mobile: 'मोबाइल', replyHint: 'उत्तर देने के लिए ईमेल या मोबाइल नंबर दें।', type: 'विषय-श्रेणी', subject: 'विषय (वैकल्पिक)', message: 'संदेश *',
+    name: 'नाम (वैकल्पिक)', email: 'ईमेल', mobile: 'मोबाइल', mobileRequired: 'मोबाइल नंबर *', mobileMissing: 'कृपया अपना 10 अंकों का मोबाइल नंबर दें।', mobileInvalid: 'मान्य 10 अंकों का मोबाइल नंबर दें।', replyHint: 'उत्तर देने के लिए ईमेल या मोबाइल नंबर दें।', type: 'विषय-श्रेणी', subject: 'विषय (वैकल्पिक)', message: 'संदेश *',
     consent: 'मैं सहमत हूँ कि संगठन इन विवरणों का उपयोग केवल इस संदेश का उत्तर देने के लिए करे।', submit: 'संदेश भेजें', sent: 'धन्यवाद। आपका संदेश प्राप्त हो गया है। संदर्भ:',
     contactTypes: ['सामान्य', 'सदस्यता', 'कार्यक्रम', 'सामुदायिक सेवाएँ', 'वेबसाइट सहायता'], feedbackTypes: ['सुझाव', 'वेबसाइट', 'कार्यक्रम', 'सेवाएँ', 'अन्य'],
     error: 'संदेश नहीं भेजा जा सका। कृपया फिर प्रयास करें।',
@@ -43,7 +43,9 @@ export default function PublicMessageForm({ kind }) {
     setError('');
     if (form.message.trim().length < 5) { setError(t.message.replace(' *', '')); return; }
     if (contact && !form.email.trim() && !form.mobile.trim()) { setError(t.replyHint); return; }
-    if (form.mobile.trim() && !/^(\+?91[\s-]?)?[6-9]\d{9}$/.test(form.mobile.trim())) { setError(`${t.mobile}: 10`); return; }
+    // "Share your feedback" always needs a mobile number (the server checks it too).
+    if (!contact && !form.mobile.trim()) { setError(t.mobileMissing); return; }
+    if (form.mobile.trim() && !/^(\+?91[\s-]?)?[6-9]\d{9}$/.test(form.mobile.trim())) { setError(t.mobileInvalid); return; }
     if (!form.consent) { setError(t.consent); return; }
     setBusy(true);
     try {
@@ -65,7 +67,7 @@ export default function PublicMessageForm({ kind }) {
         <label className="text-sm" htmlFor={`${kind}-name`}>{t.name}<input id={`${kind}-name`} className={field} maxLength={120} autoComplete="name" value={form.name} onChange={set('name')} /></label>
         <label className="text-sm" htmlFor={`${kind}-type`}>{t.type}<select id={`${kind}-type`} className={field} value={form.category} onChange={(e) => setForm((current) => ({ ...current, category: Number(e.target.value) }))}>{types.map((label, index) => <option key={label} value={index}>{label}</option>)}</select></label>
         <label className="text-sm" htmlFor={`${kind}-email`}>{t.email}<input id={`${kind}-email`} type="email" className={field} maxLength={254} autoComplete="email" value={form.email} onChange={set('email')} /></label>
-        <label className="text-sm" htmlFor={`${kind}-mobile`}>{t.mobile}<input id={`${kind}-mobile`} type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" className={field} maxLength={16} autoComplete="tel" value={form.mobile} onChange={set('mobile')} /></label>
+        <label className="text-sm" htmlFor={`${kind}-mobile`}>{contact ? t.mobile : t.mobileRequired}<input id={`${kind}-mobile`} type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" className={field} maxLength={16} autoComplete="tel" required={!contact} aria-required={!contact} value={form.mobile} onChange={set('mobile')} /></label>
         {contact && <p className="-mt-2 text-xs text-muted-foreground sm:col-span-2">{t.replyHint}</p>}
         <label className="text-sm sm:col-span-2" htmlFor={`${kind}-subject`}>{t.subject}<input id={`${kind}-subject`} className={field} maxLength={150} value={form.subject} onChange={set('subject')} /></label>
         <label className="text-sm sm:col-span-2" htmlFor={`${kind}-message`}>{t.message}<textarea id={`${kind}-message`} className={field} rows={5} maxLength={2000} value={form.message} onChange={set('message')} /></label>
