@@ -29,7 +29,10 @@ export const OCCUPATIONS = [
 export const MARITAL_STATUSES = [
   { value: "MARRIED", en: "Married", hi: "विवाहित" },
   { value: "UNMARRIED", en: "Unmarried", hi: "अविवाहित" },
+  { value: "SINGLE", en: "Single", hi: "सिंगल (एकल)" },
 ];
+// Not married: Unmarried and Single (Shagun Bandhan is for them; only Married closes it).
+export const NOT_MARRIED = ["UNMARRIED", "SINGLE"];
 
 const course = (en, hi = en) => ({ value: en, en, hi });
 // Courses after 12th a student can pick in the registration form (they can also type one that isn't listed).
@@ -124,7 +127,7 @@ export const educationNotAllowed = (relationship, education) =>
 export const asksMaritalStatus = (relationship, dob, today = indiaToday()) =>
   !impliesMarried(relationship) && (!CHILD_RELATIONSHIPS.includes(relationship) || (ageFrom(dob, today) ?? 0) >= 18);
 
-// The "waiting for approval: no events or Shagun Bandhan yet" note matters only to an unmarried adult
+// The "waiting for approval: no events or Shagun Bandhan yet" note matters only to an unmarried or single adult
 // (Shagun Bandhan is for them); it isn't shown on other members' cards.
 export const showsApprovalNote = (member, today = indiaToday()) =>
-  member?.status === "PENDING" && member?.maritalStatus === "UNMARRIED" && (ageFrom(member?.dob, today) ?? 0) >= 18;
+  member?.status === "PENDING" && NOT_MARRIED.includes(member?.maritalStatus) && (ageFrom(member?.dob, today) ?? 0) >= 18;

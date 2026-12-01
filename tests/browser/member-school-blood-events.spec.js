@@ -57,7 +57,7 @@ test('Hindi labels for School / College and Company', async ({ page }) => {
   await expect(page.getByLabel('कंपनी का नाम')).toBeVisible();
 });
 
-test('registration: the chosen blood group is on the review step and sent with the form', async ({ page }) => {
+test('registration: the chosen blood group and marital status (Single) are on the review step and sent with the form', async ({ page }) => {
   await en(page);
   const calls = await mockApi(page, {
     'GET /auth/me': MEMBER,
@@ -70,7 +70,8 @@ test('registration: the chosen blood group is on the review step and sent with t
   await page.locator('#reg-last').fill('Member');
   await page.locator('#reg-gender').selectOption('Female');
   await page.locator('#reg-dob').fill('1995-01-01');
-  await page.locator('#reg-marital').selectOption('UNMARRIED');
+  expect(await page.locator('#reg-marital option').evaluateAll((o) => o.map((x) => x.value).filter(Boolean))).toEqual(['MARRIED', 'UNMARRIED', 'SINGLE']);
+  await page.locator('#reg-marital').selectOption('SINGLE');
   expect(await page.locator('#reg-blood option').evaluateAll((o) => o.map((x) => x.value).filter(Boolean))).toEqual(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']);
   await page.locator('#reg-blood').selectOption('B+');
   await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -83,10 +84,11 @@ test('registration: the chosen blood group is on the review step and sent with t
   await expect.poll(() => calls.some((call) => call.key === 'POST /me/payment-screenshots')).toBe(true);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('B+', { exact: true })).toBeVisible();
+  await expect(page.getByText('Single', { exact: true })).toBeVisible();
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByRole('status')).toContainText('NPSI-APP-TEST-2');
-  expect(calls.find((call) => call.key === 'POST /me/registrations').body).toMatchObject({ type: 'FAMILY', bloodGroup: 'B+' });
+  expect(calls.find((call) => call.key === 'POST /me/registrations').body).toMatchObject({ type: 'FAMILY', bloodGroup: 'B+', maritalStatus: 'SINGLE' });
 });
 
 test('events: upcoming programmes soonest first, past ones latest first, each in one section', async ({ page }) => {
