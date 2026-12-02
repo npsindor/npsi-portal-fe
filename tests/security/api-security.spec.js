@@ -93,10 +93,11 @@ test.describe('public answers carry no personal data', () => {
       expect(found, `private fields in a public answer: ${found.join(', ')}`).toEqual([]);
     });
 
-  test('availability checks answer only taken: true/false', async ({ request }) => {
+  test('availability checks are for admins only: nobody else learns whether a number or email is a member', async ({ request }) => {
     for (const path of ['mobile-availability?mobile=9999999999', 'email-availability?email=nobody@example.com']) {
-      const body = await (await request.get(`${V1}/${path}`)).json();
-      expect(Object.keys(body)).toEqual(['taken']);
+      const res = await request.get(`${V1}/${path}`);
+      expect(res.status(), path).toBe(401);
+      expect(Object.keys(await res.json())).toEqual(['error']);
     }
   });
 

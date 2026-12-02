@@ -385,7 +385,5 @@ export const base44 = {
   verifyCard: (token) => request(API.cardVerification(token)),
   trackApplication: (applicationId, mobile) =>
     request(API.applicationStatus(applicationId, mobile)),
-  checkMobileTaken: (mobile) => request(API.mobileAvailability(mobile)),
-  checkEmailTaken: (email) => request(API.emailAvailability(email)),
   stats: () => request(API.stats),
 };
