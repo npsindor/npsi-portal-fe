@@ -101,6 +101,8 @@ const L = {
     addedDesc: "added. The Sangathan will approve the new member shortly.",
     addedActive: "added to your family. Members aged 18+ (21+ for men) can be shown in Shagun Bandhan by ticking the box on their card.",
     pendingNote: "Waiting for admin approval. Until then this member can't be registered for events or Shagun Bandhan.",
+    linkPendingNote: "This member's mobile number or email is someone else's account (or not registered yet). Their login joins your family only after they accept in their own portal.",
+    addedLinkPending: "added. Their mobile number or email will link their login to your family once they accept in their own portal.",
     transferPending: "Transfer request pending",
     failUpdate: "Failed to update member",
     failAdd: "Failed to add member",
@@ -176,6 +178,8 @@ const L = {
     addedDesc: "जोड़ा गया। संगठन जल्द ही नए सदस्य को स्वीकृति देगा।",
     addedActive: "परिवार में जोड़ा गया। 18+ (पुरुष 21+) सदस्यों को उनके कार्ड पर टिक करके शगुन बंधन में दिखाया जा सकता है।",
     pendingNote: "प्रशासक की स्वीकृति की प्रतीक्षा है। तब तक यह सदस्य कार्यक्रम या शगुन बंधन में पंजीकृत नहीं हो सकता।",
+    linkPendingNote: "इस सदस्य का मोबाइल नंबर या ईमेल किसी और के खाते का है (या अभी पंजीकृत नहीं है)। उनका लॉगिन आपके परिवार से तभी जुड़ेगा जब वे अपने पोर्टल में स्वीकार करेंगे।",
+    addedLinkPending: "जोड़ा गया। जब वे अपने पोर्टल में स्वीकार करेंगे, तब उनका मोबाइल नंबर या ईमेल उनके लॉगिन को आपके परिवार से जोड़ देगा।",
     transferPending: "ट्रांसफर अनुरोध लंबित है",
     failUpdate: "सदस्य अपडेट करने में विफल",
     failAdd: "सदस्य जोड़ने में विफल",
@@ -379,9 +383,11 @@ export default function MyFamily() {
         toast({ title: t.updated, description: `${payload.name} ${t.updatedDesc}` });
       } else {
         // The server keeps the family's member count.
-        // A registered family's member is active at once; only an email that is someone else's login waits for an admin.
+        // A registered family's member is active at once; a mobile / email outside the family links their login only
+        // after they accept in their own portal (linkPending).
         const created = await base44.entities.FamilyMember.create({ ...payload, familyId: family.familyId });
-        toast({ title: t.added, description: `${payload.name} ${created?.status === "PENDING" ? t.addedDesc : t.addedActive}` });
+        const note = created?.status === "PENDING" ? t.addedDesc : created?.linkPending ? t.addedLinkPending : t.addedActive;
+        toast({ title: t.added, description: `${payload.name} ${note}` });
       }
       setForm(emptyForm);
       setEditing(null);
@@ -465,6 +471,7 @@ export default function MyFamily() {
               <StatusBadge status={m.status} />
             </div>
             {showsApprovalNote(m) && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{t.pendingNote}</p>}
+            {m.linkPending && m.status !== "PENDING" && <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">{t.linkPendingNote}</p>}
             <div className="mt-4 space-y-1.5 text-xs text-muted-foreground">
               {m.dob && <div className="flex items-center gap-1.5"><span className="font-medium text-foreground/70">{t.dob}:</span> {new Date(m.dob).toLocaleDateString(locale)}</div>}
               {m.mobile && <div className="flex items-center gap-1.5"><Phone className="h-3 w-3 text-gold" /> {m.mobile}</div>}

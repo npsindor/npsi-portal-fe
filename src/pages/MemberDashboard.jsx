@@ -4,6 +4,7 @@ import { CalendarDays, Bell, Users, ArrowRight, UserPlus } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import MembershipPass from "@/components/MembershipPass";
 import ProfileCompletionCard from "@/components/ProfileCompletionCard";
+import FamilyInvitations from "@/components/FamilyInvitations";
 import MyEventMemberships from "@/components/event-members/MyEventMemberships";
 import RequestTransferModal from "@/components/RequestTransferModal";
 import { ArrowRightLeft } from "lucide-react";
@@ -113,6 +114,7 @@ export default function MemberDashboard() {
         <p className="mt-1 text-sm text-muted-foreground">{t.welcome}</p>
       </div>
 
+      {user?.role !== "admin" && <FamilyInvitations onJoined={() => window.location.reload()} />}
       {user?.role !== "admin" && <ProfileCompletionCard nudge />}
       {user?.role !== "admin" && <MyEventMemberships />}
       {user?.role !== "admin" && <Link to="/sagun/workspace" className="inline-flex items-center gap-2 rounded-xl border border-gold/30 bg-card px-4 py-3 text-sm font-semibold text-maroon hover:border-maroon">{t.sagunWorkspace}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}

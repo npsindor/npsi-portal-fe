@@ -72,6 +72,8 @@ export const API = {
     feedback: `${API_PREFIX}/me/feedback`,
     eventRegistrations: `${API_PREFIX}/me/event-registrations`,
     transferRequests: `${API_PREFIX}/me/transfer-requests`,
+    familyInvitations: `${API_PREFIX}/me/family-invitations`,
+    familyInvitation: (memberId) => `${API_PREFIX}/me/family-invitations/${encodeURIComponent(memberId)}`,
     registrations: `${API_PREFIX}/me/registrations`,
     registration: (id) => `${API_PREFIX}/me/registrations/${encodeURIComponent(id)}`,
     paymentScreenshots: `${API_PREFIX}/me/payment-screenshots`,

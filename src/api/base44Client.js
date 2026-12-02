@@ -373,6 +373,10 @@ export const base44 = {
     eventRegistrations: () => request(API.me.eventRegistrations),
     // Transfer requests this member filed that an admin hasn't decided yet.
     transferRequests: () => request(API.me.transferRequests),
+    // Families that added this account's verified mobile / email to a member: joining needs the account's own yes.
+    familyInvitations: () => request(API.me.familyInvitations),
+    acceptFamilyInvitation: (memberId) => request(`${API.me.familyInvitation(memberId)}/acceptance`, { method: 'POST' }),
+    declineFamilyInvitation: (memberId) => request(API.me.familyInvitation(memberId), { method: 'DELETE' }),
   },
   verifyFamily: (familyId) => request(API.familyVerification(familyId)),
   trackApplication: (applicationId, mobile) =>
