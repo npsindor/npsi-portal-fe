@@ -46,6 +46,8 @@ export const API = {
   // Birthday wishes: sent from the home page birthday cards, read by the family, moderated by the super admin.
   birthdayWishes: `${API_PREFIX}/birthday-wishes`,
   myBirthdayWishes: `${API_PREFIX}/me/birthday-wishes`,
+  // Admin → Birthday Greetings: the Sangathan's automatic birthday email / SMS.
+  birthdayGreetings: `${API_PREFIX}/birthday-greetings`,
   // Admin → Families → select-all "On website": show or hide many families on the home page in one request.
   familyHomeVisibility: `${API_PREFIX}/families/home-visibility`,
   // Super admin: every deletion (who, when, what, a copy of the record). Read only.

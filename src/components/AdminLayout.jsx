@@ -57,6 +57,8 @@ export default function AdminLayout() {
     { label: t("admin.feedback"), path: "/admin/feedback", icon: MessageSquare },
     // Super admin only (not a sub-admin area): moderate the wishes sent from the home page birthday cards.
     { label: lang === "hi" ? "जन्मदिन शुभकामनाएँ" : "Birthday Wishes", path: "/admin/birthday-wishes", icon: Cake },
+    // Super admin only: the Sangathan's automatic birthday email / SMS texts and today's status.
+    { label: lang === "hi" ? "जन्मदिन बधाई संदेश (ईमेल / SMS)" : "Birthday Greetings (email / SMS)", path: "/admin/birthday-greetings", icon: Cake },
     { label: t("admin.settings"), path: "/admin/settings", icon: Settings },
     // Super admin only: sub-admins see just their own areas, and the API refuses everyone else.
     { label: lang === "hi" ? "ऑडिट लॉग" : "Audit Log", path: "/admin/audit-log", icon: History },
