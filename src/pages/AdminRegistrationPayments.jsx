@@ -99,7 +99,9 @@ export default function AdminRegistrationPayments() {
     { key: "refundAmount", label: t.refundAmount2 },
     { key: "refundReference", label: t.refundRef2 },
   ];
+  // The full record (for the super admin's full-details export), with the table's formatted columns on top.
   const exportRows = rows.map((row) => ({
+    ...row,
     transactionId: row.transactionId || "",
     date: when(row.date || row.createdAt),
     applicant: row.applicant?.name || "",

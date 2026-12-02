@@ -9,6 +9,7 @@ import SearchBox from "@/components/admin/SearchBox";
 import TablePagination from "@/components/admin/TablePagination";
 import { localizedText } from "@/lib/utils";
 import { calendarDate } from "@/lib/dates";
+import ExportMenu from "@/components/ExportMenu";
 
 const EMPTY_FORM = {
   title: "", titleHi: "", description: "", descriptionHi: "", date: "", startTime: "", endTime: "",
@@ -254,9 +255,16 @@ export default function AdminEvents() {
           <h1 className="font-display text-3xl font-semibold text-maroon">{t.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t.sub}</p>
         </div>
-        <button onClick={openNew} className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-5 py-2.5 text-sm font-semibold text-cream hover:bg-maroon-dark">
-          <Plus className="h-4 w-4" /> {t.create}
-        </button>
+        <div className="flex items-center gap-2">
+          <ExportMenu filename="events" title={t.title} rows={events} columns={[
+            { key: "title", label: lang === "hi" ? "शीर्षक" : "Title" }, { key: "date", label: lang === "hi" ? "तिथि" : "Date" },
+            { key: "venue", label: lang === "hi" ? "स्थान" : "Venue" }, { key: "category", label: lang === "hi" ? "श्रेणी" : "Category" },
+            { key: "fee", label: lang === "hi" ? "शुल्क" : "Fee" }, { key: "status", label: lang === "hi" ? "स्थिति" : "Status" },
+          ]} />
+          <button onClick={openNew} className="inline-flex items-center gap-1.5 rounded-full bg-maroon px-5 py-2.5 text-sm font-semibold text-cream hover:bg-maroon-dark">
+            <Plus className="h-4 w-4" /> {t.create}
+          </button>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-gold/30 bg-card p-4"><p className="text-sm leading-relaxed text-muted-foreground">{t.publishHint}</p><button type="button" onClick={openDeepotsav} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/50 px-4 py-2 text-sm font-semibold text-maroon"><Plus className="h-4 w-4" />{t.deepotsav}</button></div>

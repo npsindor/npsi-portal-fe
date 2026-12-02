@@ -94,7 +94,7 @@ test('admin login: the password step asks for the emailed code, which finishes t
     if (path.endsWith('/auth/me')) return route.fulfill(me ? { json: me } : { status: 401, json: { error: 'Authentication required.' } });
     return route.fallback();
   });
-  await page.goto('/login');
+  await page.goto('/login?method=password');
   await page.fill('#email', '+91 98765 43210');
   await page.fill('#password', 'Garba#2026');
   await page.locator('form button[type="submit"]').last().click();
@@ -111,6 +111,8 @@ test('admin login: the password step asks for the emailed code, which finishes t
 });
 
 test('admin login: a code sent by SMS says so (phone, SMS provider name), and a resend that fell back to email switches the notice', async ({ page }) => {
+  // Running 31 seconds of timers on the fake clock is slow in WebKit: allow this test more time.
+  test.slow();
   let logins = 0;
   await mockApi(page);
   await page.route('**/api/v1/auth/**', async (route) => {
@@ -128,7 +130,7 @@ test('admin login: a code sent by SMS says so (phone, SMS provider name), and a 
     return route.fallback();
   });
   await page.clock.install();
-  await page.goto('/login');
+  await page.goto('/login?method=password');
   await page.fill('#email', 'admin@example.com');
   await page.fill('#password', 'Garba#2026');
   await page.locator('form button[type="submit"]').last().click();

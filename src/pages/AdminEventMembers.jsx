@@ -13,6 +13,7 @@ import { errorText, eventMemberCopy, sectionLabel } from '@/lib/event-member-cop
 import { useLang } from '@/lib/i18n';
 import SuggestSearchInput from '@/components/SuggestSearchInput';
 import { suggestValues } from '@/lib/search-suggestions';
+import ExportMenu from '@/components/ExportMenu';
 import { normalizeField } from "@/lib/utils";
 
 const PAGE = 25;
@@ -123,6 +124,11 @@ export default function AdminEventMembers() {
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="font-display text-2xl font-semibold text-maroon">{a.title}</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">{a.sub}</p></div>
       <div className="flex flex-wrap gap-2">
+        <ExportMenu filename="event-members" title={a.title} rows={rows || []} columns={[
+          { key: 'name', label: lang === 'hi' ? 'नाम' : 'Name' }, { key: 'membershipId', label: lang === 'hi' ? 'सदस्य आईडी' : 'Member ID' },
+          { key: 'section', label: lang === 'hi' ? 'टीम' : 'Team' }, { key: 'designation', label: lang === 'hi' ? 'पद' : 'Designation' }, { key: 'email', label: lang === 'hi' ? 'ईमेल' : 'Email' },
+          { key: 'status', label: lang === 'hi' ? 'स्थिति' : 'Status' }, { key: 'createdAt', label: lang === 'hi' ? 'तिथि' : 'Date' },
+        ]} />
         <button type="button" onClick={() => setArranging(true)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-maroon px-4 text-sm font-semibold text-maroon"><ArrowUpDown className="h-4 w-4" />{a.arrange}</button>
         <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-maroon px-4 text-sm font-semibold text-maroon"><UserPlus className="h-4 w-4" />{a.addToTeam}</button>
         <PeopleSearch a={a} onPick={setOnBehalf} />

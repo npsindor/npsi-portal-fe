@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, mockApi } from './mock-api.js';
+import { ADMIN, MEMBER as MEMBER_ACCOUNT, mockApi } from './mock-api.js';
 
 const application = {
   id: 'app-1',
@@ -41,4 +41,63 @@ test('admin tables load every row in pages of 500', async ({ page }) => {
   const list = calls.find((c) => c.key === 'GET /applications');
   expect(list.query).toContain('limit=500');
   expect(list.query).toContain('offset=0');
+});
+
+test('Registrations show mobile, email and village (native place for older ones), searchable and exported', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const older = { ...application, id: 'app-2', applicationId: 'NPSI-APP-2026-000042', familyHeadName: 'Mohan Mukati', familyName: 'Mukati', mobile: '9876500002', email: null, nativePlace: 'Kasrawad' };
+  await mockApi(page, { 'GET /auth/me': ADMIN, 'GET /applications': [{ ...application, village: 'Borawan' }, older] });
+  await page.goto('/admin/applications');
+  const header = page.locator('thead');
+  for (const name of ['Mobile', 'Email', 'Village']) await expect(header).toContainText(name);
+  const ram = page.getByRole('row', { name: /Ram Patidar/ });
+  await expect(ram).toContainText('9876500001');
+  await expect(ram).toContainText('ram@example.com');
+  await expect(ram).toContainText('Borawan');
+  await expect(ram.getByRole('link', { name: '9876500001' })).toHaveAttribute('href', 'tel:9876500001');
+  const mohan = page.getByRole('row', { name: /Mohan Mukati/ });
+  await expect(mohan).toContainText('Kasrawad');
+  await expect(mohan).toContainText('—');
+  // Search by village, email and mobile.
+  const search = page.getByPlaceholder(/Search by Application ID/);
+  await search.fill('kasrawad');
+  await expect(page.getByRole('row', { name: /Ram Patidar/ })).toHaveCount(0);
+  await expect(mohan).toBeVisible();
+  await search.fill('ram@example');
+  await expect(page.getByRole('row', { name: /Mohan Mukati/ })).toHaveCount(0);
+  await search.fill('');
+  await page.getByRole('button', { name: /Export/ }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /CSV/ }).click()]);
+  const csv = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+  for (const text of ['Mobile', 'Email', 'Village', '9876500002', 'ram@example.com', 'Borawan', 'Kasrawad']) expect(csv).toContain(text);
+});
+
+test('export: the super admin gets every field (members in numbered columns); a sub-admin only the table columns', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const app = { ...application, village: 'Borawan', gotra: 'Kashyap', pincode: '452001', membersData: [{ name: 'Ram Patidar', relationship: 'Self', dob: '1980-02-03' }, { name: 'Sita Patidar', relationship: 'Spouse', mobile: '9000000002' }] };
+  const csvOf = async () => {
+    await page.getByRole('button', { name: /Export/ }).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /CSV/ }).click()]);
+    return { name: download.suggestedFilename(), text: Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8') };
+  };
+  await mockApi(page, { 'GET /auth/me': ADMIN, 'GET /applications': [app] });
+  await page.goto('/admin/applications');
+  await expect(page.getByRole('row', { name: /Ram Patidar/ })).toBeVisible();
+  const full = await csvOf();
+  expect(full.name).toBe('applications-full.csv');
+  const header = full.text.split(/\r?\n/)[0];
+  for (const label of ['Application ID', 'Mobile', 'District', 'Gotra', 'PIN code', 'Member 1 · Name', 'Member 1 · Date of birth', 'Member 2 · Name', 'Member 2 · Mobile']) expect(header).toContain(label);
+  expect(full.text).toContain('Sita Patidar');
+
+  const staff = { ...MEMBER_ACCOUNT, adminAccess: { areas: ['REGISTRATIONS'], allVillages: true, villages: [] } };
+  await mockApi(page, { 'GET /auth/me': staff, 'GET /applications': [app] });
+  await page.goto('/admin/applications');
+  await expect(page.getByRole('row', { name: /Ram Patidar/ })).toBeVisible();
+  const limited = await csvOf();
+  expect(limited.name).toBe('applications.csv');
+  const staffHeader = limited.text.split(/\r?\n/)[0];
+  expect(staffHeader).not.toContain('Member 1');
+  expect(staffHeader).not.toContain('Gotra');
 });

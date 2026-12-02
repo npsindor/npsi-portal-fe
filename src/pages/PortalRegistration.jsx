@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLang } from "@/lib/i18n";
 import { useAuth } from "@/lib/AuthContext";
+import VerifyMobileCard from "@/components/VerifyMobileCard";
 import { FEES, fill, regCopy, translateError, UPI } from "@/lib/registration-copy";
 import CreatableCombobox from "@/components/CreatableCombobox";
 import { INDORE_AREAS, mergeOptions } from "@/lib/native-places";
@@ -496,6 +497,8 @@ function StatusCard({ registration, t, onResubmit }) {
 
 export default function PortalRegistration() {
   const { lang } = useLang();
+  // A new registration needs a verified mobile (an email sign-up verifies it here first).
+  const { user, checkUserAuth } = useAuth();
   const t = regCopy[lang];
   const [state, setState] = useState({ loading: true, data: null, error: "" });
   const [editing, setEditing] = useState(null); // null: not open, {} new, or a registration to fix
@@ -530,6 +533,7 @@ export default function PortalRegistration() {
         <p className="text-sm text-muted-foreground">{t.regSub}</p>
       </div>
       {state.data?.completion && <ProfileCompletionCard completion={state.data.completion} compact />}
+      <VerifyMobileCard user={user} onVerified={checkUserAuth} />
       {state.loading && <p role="status">{t.loading}</p>}
       {state.error && (
         <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">

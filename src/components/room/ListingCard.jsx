@@ -28,6 +28,7 @@ export default function ListingCard({ listing, t, lang, onEnquire, actions }) {
         {listing.mobile && <a className="flex items-center gap-2 text-maroon hover:underline" href={`tel:+91${listing.mobile}`}><Phone className="h-4 w-4" />{listing.mobile}</a>}
         {listing.email && <a className="flex items-center gap-2 break-all text-maroon hover:underline" href={`mailto:${listing.email}`}><Mail className="h-4 w-4" />{listing.email}</a>}
         {listing.contactHidden && <p className="text-xs text-muted-foreground">{t.hiddenContact}</p>}
+        {listing.loginToSeeContact && <p className="text-xs font-medium text-maroon">{t.loginForContact}</p>}
         {onEnquire && <button type="button" className={`${secondary} w-full`} onClick={() => onEnquire(listing)}>{t.enquire}</button>}
         {actions}
       </div>

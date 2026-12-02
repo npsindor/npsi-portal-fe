@@ -60,8 +60,8 @@ export default function JoinSangathan() {
   const { isAuthenticated, user } = useAuth();
   const member = isRegisteredMember(user);
   const { isPageVisible } = useSiteVisibility();
-  // A visitor first makes a login account; the account page then opens the right registration form.
-  const startFor = (form) => (isAuthenticated ? form : `/register-account?returnTo=${encodeURIComponent(form)}`);
+  // A visitor first logs in or signs up (one screen, by OTP); that screen then opens the right registration form.
+  const startFor = (form) => (isAuthenticated ? form : `/login?returnTo=${encodeURIComponent(form)}`);
   const options = [
     isPageVisible("/register") && {
       key: "family", Icon: House, title: t.familyTitle, text: t.familyText, fee: FEES.FAMILY,

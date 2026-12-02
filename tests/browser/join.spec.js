@@ -18,13 +18,13 @@ test('header "Join the Sangathan" opens the choice: family or student, each star
   const student = page.getByRole('article', { name: 'Register as a Student' });
   await expect(family).toContainText('Registration fee ₹500');
   await expect(student).toContainText('Registration fee ₹100');
-  await expect(family.getByRole('link', { name: 'Start registration' })).toHaveAttribute('href', `/register-account?returnTo=${encodeURIComponent('/portal/registration')}`);
-  await expect(student.getByRole('link', { name: 'Start registration' })).toHaveAttribute('href', `/register-account?returnTo=${encodeURIComponent(STUDENT_FORM)}`);
+  await expect(family.getByRole('link', { name: 'Start registration' })).toHaveAttribute('href', `/login?returnTo=${encodeURIComponent('/portal/registration')}`);
+  await expect(student.getByRole('link', { name: 'Start registration' })).toHaveAttribute('href', `/login?returnTo=${encodeURIComponent(STUDENT_FORM)}`);
   await expect(family.getByRole('link', { name: /Family Member Login/ })).toHaveAttribute('href', '/login');
   await expect(student.getByRole('link', { name: /Student Login/ })).toHaveAttribute('href', `/login?portal=student&returnTo=${encodeURIComponent(STUDENT_FORM)}`);
-  // The student path goes to the account page, which then returns to the student form.
+  // The student path goes to Login or Sign up, which then returns to the student form.
   await student.getByRole('link', { name: 'Start registration' }).click();
-  await expect(page).toHaveURL(new RegExp(`/register-account\\?returnTo=${encodeURIComponent(STUDENT_FORM).replace(/[?]/g, '\\?')}$`));
+  await expect(page).toHaveURL(new RegExp(`/login\\?returnTo=${encodeURIComponent(STUDENT_FORM).replace(/[?]/g, '\\?')}$`));
 });
 
 test('Hindi: both choices in Hindi', async ({ page }) => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Check, X, AlertCircle, Eye, Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import { base44 } from "@/api/base44Client";
@@ -22,6 +22,9 @@ const L = {
     sub: "Review and approve family registration applications.",
     add: "Add Application",
     thAppId: "Application ID",
+    thMobile: "Mobile",
+    thEmail: "Email",
+    thVillage: "Village",
     thFamilyHead: "Family Head",
     thFamily: "Family",
     thSubmitted: "Submitted",
@@ -29,7 +32,7 @@ const L = {
     thActions: "Actions",
     review: "Review",
     empty: "No applications yet.",
-    searchPh: "Search by Application ID, name, or family...",
+    searchPh: "Search by Application ID, name, family, mobile, email or village...",
     app: "Application",
     familyHead: "Family Head",
     familyName: "Family Name",
@@ -92,6 +95,9 @@ const L = {
     sub: "परिवार रजिस्ट्रेशन आवेदन समीक्षित और स्वीकृत करें।",
     add: "आवेदन जोड़ें",
     thAppId: "आवेदन आईडी",
+    thMobile: "मोबाइल",
+    thEmail: "ईमेल",
+    thVillage: "गाँव",
     thFamilyHead: "परिवार मुखिया",
     thFamily: "परिवार",
     thSubmitted: "जमा",
@@ -99,7 +105,7 @@ const L = {
     thActions: "क्रियाएँ",
     review: "समीक्षा",
     empty: "अभी कोई आवेदन नहीं।",
-    searchPh: "आवेदन आईडी, नाम या परिवार से खोजें...",
+    searchPh: "आवेदन आईडी, नाम, परिवार, मोबाइल, ईमेल या गाँव से खोजें...",
     app: "आवेदन",
     familyHead: "परिवार मुखिया",
     familyName: "परिवार का नाम",
@@ -290,8 +296,10 @@ export default function AdminApplications() {
     }
   };
 
-  const { search, setSearch, suggestions, page, setPage, totalPages, totalItems, startIndex, pageSize, pageItems, filtered, dateFrom, setDateFrom, dateTo, setDateTo } = useTableControls(apps, {
-    searchFields: ["applicationId", "familyHeadName", "familyName", "mobile"],
+  // The village column shows the village, else the native place (older applications filled only that).
+  const rows = useMemo(() => apps.map((a) => ({ ...a, villageName: a.village || a.nativePlace || "" })), [apps]);
+  const { search, setSearch, suggestions, page, setPage, totalPages, totalItems, startIndex, pageSize, pageItems, filtered, dateFrom, setDateFrom, dateTo, setDateTo } = useTableControls(rows, {
+    searchFields: ["applicationId", "familyHeadName", "familyName", "mobile", "email", "villageName"],
     dateField: "submittedDate",
   });
 
@@ -299,6 +307,9 @@ export default function AdminApplications() {
     { key: "applicationId", label: t.thAppId },
     { key: "familyHeadName", label: t.thFamilyHead },
     { key: "familyName", label: t.thFamily },
+    { key: "mobile", label: t.thMobile },
+    { key: "email", label: t.thEmail },
+    { key: "villageName", label: t.thVillage },
     { key: "submittedDate", label: t.thSubmitted },
     { key: "status", label: t.thStatus },
   ];
@@ -330,13 +341,16 @@ export default function AdminApplications() {
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-gold/30 bg-card">
-        <table className="w-full min-w-[720px] text-left text-sm">
+        <table className="w-full min-w-[1080px] text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-4 py-3">#</th>
               <th className="px-4 py-3">{t.thAppId}</th>
               <th className="px-4 py-3">{t.thFamilyHead}</th>
               <th className="px-4 py-3">{t.thFamily}</th>
+              <th className="px-4 py-3">{t.thMobile}</th>
+              <th className="px-4 py-3">{t.thEmail}</th>
+              <th className="px-4 py-3">{t.thVillage}</th>
               <th className="px-4 py-3">{t.thSubmitted}</th>
               <th className="px-4 py-3">{t.thStatus}</th>
               <th className="px-4 py-3 text-right">{t.thActions}</th>
@@ -349,6 +363,9 @@ export default function AdminApplications() {
                 <td className="px-4 py-3 font-semibold text-maroon">{a.applicationId}</td>
                 <td className="px-4 py-3">{a.familyHeadName}</td>
                 <td className="px-4 py-3">{a.familyName}</td>
+                <td className="whitespace-nowrap px-4 py-3">{a.mobile ? (a.mobile.includes("*") ? a.mobile : <a href={`tel:${a.mobile}`} className="hover:text-maroon hover:underline">{a.mobile}</a>) : "—"}</td>
+                <td className="max-w-[220px] px-4 py-3">{a.email ? (a.email.includes("*") ? <span className="block truncate">{a.email}</span> : <a href={`mailto:${a.email}`} className="block truncate hover:text-maroon hover:underline" title={a.email}>{a.email}</a>) : "—"}</td>
+                <td className="px-4 py-3">{a.villageName || "—"}</td>
                 <td className="px-4 py-3 text-muted-foreground">{a.submittedDate ? new Date(a.submittedDate).toLocaleDateString(locale) : "—"}</td>
                 <td className="px-4 py-3"><StatusBadge status={a.status} /></td>
                 <td className="px-4 py-3 text-right">
@@ -363,7 +380,7 @@ export default function AdminApplications() {
               </tr>
             ))}
             {totalItems === 0 && (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">{t.empty}</td></tr>
+              <tr><td colSpan={10} className="px-4 py-10 text-center text-muted-foreground">{t.empty}</td></tr>
             )}
           </tbody>
         </table>

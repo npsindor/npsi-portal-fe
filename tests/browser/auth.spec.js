@@ -18,45 +18,88 @@ test('protected pages send anonymous visitors to the login page', async ({ page 
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fportal$/);
 });
 
-test('mobile signup requires an email fallback for OTP and password recovery', async ({ page }) => {
-  await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN });
-  await page.goto('/register-account');
-  await expect(page.locator('#otp-email')).toHaveAttribute('required', '');
-});
-
-test('signup falls back to email verification when the deployed API lacks mobile OTP routes', async ({ page }) => {
-  let registration;
-  // Logged out until the email code is verified, like the real signup (the session cookie comes with the verification).
-  let verified = false;
-  await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN });
+// Login or Sign up (one screen, as on Flipkart): a phone number, the code, and a new number gives its name.
+const codeFlow = async (page, { newAccount, account = { type: 'FAMILY', status: 'ACTIVE' } }) => {
+  const sent = {};
+  let me = null;
   await page.addInitScript(() => {
     localStorage.setItem('pss_lang', 'en');
     window.grecaptcha = { ready: (callback) => callback(), execute: async () => 'test-recaptcha-token' };
   });
-  await page.route('**/api/v1/auth/mobile-otps', (route) => route.fulfill({ status: 404, json: { error: 'Cannot POST /api/v1/auth/mobile-otps' } }));
-  await page.route('**/api/v1/auth/registrations', async (route) => {
-    registration = route.request().postDataJSON();
-    return route.fulfill({ json: { user: MEMBER, requiresOtp: true } });
+  await mockApi(page);
+  await page.route('**/api/v1/auth/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const body = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+    if (path.endsWith('/auth/login-codes')) { sent.code = body; return route.fulfill({ json: { ok: true, channel: 'SMS', expiresInSeconds: 600 } }); }
+    if (path.endsWith('/auth/login-codes/verifications')) {
+      sent.verify = body;
+      if (newAccount) return route.fulfill({ json: { status: 'NEW_ACCOUNT', verificationToken: 'v-token' } });
+      me = { ...MEMBER, account };
+      return route.fulfill({ json: { status: 'LOGGED_IN', user: MEMBER, account }, headers: { 'Set-Cookie': 'npsi_session=x; Path=/; HttpOnly; SameSite=Strict' } });
+    }
+    if (path.endsWith('/auth/signups')) {
+      sent.signup = body;
+      me = { ...MEMBER, account: { type: 'NONE', status: 'NONE' } };
+      return route.fulfill({ status: 201, json: { user: MEMBER, account: { type: 'NONE', status: 'NONE' } } });
+    }
+    if (path.endsWith('/auth/me') || path.endsWith('/auth/sessions/current'))
+      return route.fulfill(path.endsWith('/current') ? { json: { user: me } } : me ? { json: me } : { status: 401, json: { error: 'Authentication required.' } });
+    return route.fallback();
   });
-  await page.route('**/api/v1/auth/otp-verifications', (route) => {
-    verified = true;
-    return route.fulfill({ json: { user: MEMBER, accessToken: 'a'.repeat(64) }, headers: { 'Set-Cookie': 'npsi_session=x; Path=/; HttpOnly; SameSite=Strict' } });
-  });
-  await page.route('**/api/v1/auth/me', (route) => (verified ? route.fulfill({ json: MEMBER }) : route.fulfill({ status: 401, json: { error: 'Authentication required.' } })));
-  await page.goto('/register-account');
-  await page.locator('#otp-mobile').fill('9926877375');
-  await page.locator('#otp-email').fill('new-member@example.test');
-  await page.getByRole('button', { name: 'Send code' }).click();
-  await expect(page.getByRole('status').filter({ hasText: /use an email verification code/i })).toBeVisible();
-  await page.locator('#reg-name').fill('New Test Member');
-  await page.locator('#reg-password').fill('Secret123');
-  await page.locator('#reg-confirm').fill('Secret123');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'We sent a verification code to new-member@example.test' })).toBeVisible();
-  expect(registration).toMatchObject({ email: 'new-member@example.test', phone: '9926877375', fullName: 'New Test Member', password: 'Secret123', recaptchaToken: 'test-recaptcha-token' });
-  await page.locator('#legacy-register-code').fill('123456');
+  return sent;
+};
+
+test('Login or Sign up: a registered number logs straight in with the code', async ({ page }) => {
+  const sent = await codeFlow(page, { newAccount: false });
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Login or Sign up' })).toBeVisible();
+  await page.locator('#code-login-phone').fill('+91 98765 43210');
+  await expect(page.locator('#code-login-phone')).toHaveValue('9876543210');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Enter the code sent to +91 9876543210.')).toBeVisible();
+  expect(sent.code).toEqual({ mobile: '9876543210', recaptchaToken: 'test-recaptcha-token' });
+  await page.locator('#code-login-code').fill('123456');
   await page.getByRole('button', { name: 'Verify' }).click();
-  await expect(page).toHaveURL(/\/portal\/registration$/);
+  await expect(page).toHaveURL(/\/portal$/);
+  expect(sent.verify).toEqual({ mobile: '9876543210', code: '123456' });
+});
+
+test('Login or Sign up: a new number gives its name, the account is created and goes on to choose the registration', async ({ page }) => {
+  const sent = await codeFlow(page, { newAccount: true });
+  await page.goto('/register-account');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.locator('#code-login-phone').fill('9876543210');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#code-login-code').fill('123456');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome! Create your account' })).toBeVisible();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter your full name.');
+  await page.locator('#code-login-name').fill('New Member');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/join$/);
+  expect(sent.signup).toEqual({ mobile: '9876543210', verificationToken: 'v-token', fullName: 'New Member' });
+});
+
+test('Login or Sign up: "Use Email-ID" sends the email; a new email gives its name and signs up (mobile verified later)', async ({ page }) => {
+  const sent = await codeFlow(page, { newAccount: true });
+  await page.goto('/login');
+  await page.locator('#code-login-phone').fill('12345');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid 10-digit mobile number.');
+  await page.getByRole('button', { name: 'Use Email-ID' }).click();
+  await page.locator('#code-login-email').fill('Member@Example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Enter the code sent to member@example.com.')).toBeVisible();
+  expect(sent.code).toEqual({ email: 'member@example.com', recaptchaToken: 'test-recaptcha-token' });
+  await page.locator('#code-login-code').fill('123456');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByText('member@example.com is verified. Tell us your name to finish.')).toBeVisible();
+  await expect(page.getByText(/verify your mobile number after logging in/)).toBeVisible();
+  await page.locator('#code-login-name').fill('Email Member');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/join$/);
+  expect(sent.signup).toEqual({ email: 'member@example.com', verificationToken: 'v-token', fullName: 'Email Member' });
 });
 
 test('password reset shows a rate-limit message when the API returns 429', async ({ page }) => {
@@ -107,7 +150,7 @@ test('logging in relies on the session cookie: no token is kept in localStorage'
     if (path.endsWith('/auth/me')) return route.fulfill(loggedIn ? { json: ADMIN } : { status: 401, json: { error: 'Authentication required.' } });
     return route.fallback();
   });
-  await page.goto('/login');
+  await page.goto('/login?method=password');
   await page.fill('#email', 'admin@example.com');
   await page.fill('#password', 'Secret@123');
   await page.locator('form button[type="submit"]').click();
@@ -143,20 +186,15 @@ const submit = async (page) => {
   await page.locator('form button[type="submit"]').click();
 };
 
-test('Student Login sends the STUDENT portal; a Family Member account is refused and offered Family Member Login', async ({ page }) => {
+test('password login: no Family / Student tabs; an account of the other kind logs in through its own portal by itself', async ({ page }) => {
   const sent = await loginWith(page, (body) =>
     body.portal === 'STUDENT'
       ? { status: 403, json: { error: FAMILY_MSG } }
       : { status: 200, json: { user: MEMBER, accessToken: 'a'.repeat(64), account: { type: 'FAMILY', status: 'ACTIVE' } } },
   );
-  await page.goto('/login?portal=student');
-  await expect(page.getByRole('heading', { name: 'Student Login' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Student Login' })).toHaveAttribute('aria-pressed', 'true');
-  await submit(page);
-  await expect(page.getByRole('alert')).toContainText(FAMILY_MSG);
-  await expect(page.locator('#login-code')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Go to Family Member Login' }).click();
-  await expect(page.getByRole('button', { name: 'Family Member Login' })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/login?portal=student&method=password');
+  await expect(page.getByRole('heading', { name: 'Login with password' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Student Login' })).toHaveCount(0);
   await submit(page);
   await expect(page).toHaveURL(/\/portal$/);
   expect(sent.map((body) => body.portal)).toEqual(['STUDENT', 'FAMILY']);
@@ -164,7 +202,7 @@ test('Student Login sends the STUDENT portal; a Family Member account is refused
 
 test('a Student account lands on its dashboard and family pages are closed to it', async ({ page }) => {
   await loginWith(page, () => ({ status: 200, json: { user: MEMBER, accessToken: 'a'.repeat(64), account: { type: 'STUDENT', status: 'ACTIVE' } } }));
-  await page.goto('/login?portal=student&returnTo=%2Fportal%2Ffamily');
+  await page.goto('/login?portal=student&method=password&returnTo=%2Fportal%2Ffamily');
   await submit(page);
   await expect(page).toHaveURL(/\/portal$/);
   await expect(page.locator('a[href="/portal/family"]')).toHaveCount(0);
@@ -172,13 +210,13 @@ test('a Student account lands on its dashboard and family pages are closed to it
   await expect(page).toHaveURL(/\/portal$/);
 });
 
-test('Hindi: the portal refusal is shown in Hindi', async ({ page }) => {
-  await loginWith(page, () => ({ status: 403, json: { error: FAMILY_MSG } }));
+test('Hindi: Login or Sign up in Hindi, and the switch to the password login', async ({ page }) => {
+  await loginWith(page, () => ({ status: 401, json: { error: 'Invalid email/phone or password.' } }));
   await page.addInitScript(() => localStorage.setItem('pss_lang', 'hi'));
-  await page.goto('/login?portal=student');
-  await submit(page);
-  await expect(page.getByRole('alert')).toContainText('परिवार सदस्य लॉगिन का उपयोग करें');
-  await expect(page.getByRole('button', { name: 'परिवार सदस्य लॉगिन पर जाएँ' })).toBeVisible();
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'लॉगिन या साइन अप' })).toBeVisible();
+  await page.getByRole('button', { name: 'पासवर्ड से लॉगिन करें (प्रशासक भी)' }).click();
+  await expect(page.getByRole('heading', { name: 'पासवर्ड से लॉगिन' })).toBeVisible();
 });
 
 test('login, password reset by email and by mobile send a reCAPTCHA token', async ({ page }) => {
@@ -190,7 +228,7 @@ test('login, password reset by email and by mobile send a reCAPTCHA token', asyn
     ['reset', '**/api/v1/auth/password-resets', { json: { ok: true } }],
     ['mobile', '**/api/v1/auth/mobile-otps', { json: { ok: true, channel: 'WHATSAPP', expiresInSeconds: 600 } }],
   ]) await page.route(glob, (route) => { sent[key] = route.request().postDataJSON(); return route.fulfill(reply); });
-  await page.goto('/login');
+  await page.goto('/login?method=password');
   await page.fill('#email', 'member@example.com');
   await page.fill('#password', 'Secret@123');
   await page.locator('form button[type="submit"]').click();

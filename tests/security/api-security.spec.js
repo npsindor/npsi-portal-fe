@@ -121,8 +121,10 @@ test.describe('server defences', () => {
     expect(evil.headers()['access-control-allow-origin']).toBeUndefined();
     const lookalike = await request.get(`${V1}/health`, { headers: { Origin: 'https://npsindore.org.evil.com' } });
     expect(lookalike.headers()['access-control-allow-origin']).toBeUndefined();
-    const own = await request.get(`${V1}/health`, { headers: { Origin: 'https://npsindore.org' } });
-    expect(own.headers()['access-control-allow-origin']).toBe('https://npsindore.org');
+    // The site this API serves: FRONTEND_ORIGIN (e.g. https://test.npsindore.org, http://localhost:5173), live by default.
+    const site = process.env.FRONTEND_ORIGIN || 'https://npsindore.org';
+    const own = await request.get(`${V1}/health`, { headers: { Origin: site } });
+    expect(own.headers()['access-control-allow-origin']).toBe(site);
   });
 
   test('uploads: no directory listing, no path traversal, no server files', async ({ request }) => {
@@ -166,8 +168,14 @@ test.describe('server defences', () => {
 
   test('login does not say whether an account exists', async ({ request }) => {
     const unknown = await request.post(`${V1}/auth/sessions`, { data: { email: 'nobody-here@example.com', password: 'Wrong-pass-1' } });
-    expect(unknown.status()).toBe(401);
-    expect(await unknown.json()).toEqual({ error: 'Invalid email/phone or password.' });
+    const body = await unknown.json();
+    // Password login asks for reCAPTCHA first: without a token it stops there, before any account lookup (so it can't
+    // reveal one). Where reCAPTCHA is off, the answer is the same generic message for any wrong login.
+    if (unknown.status() === 400) expect(body).toEqual({ error: 'reCAPTCHA verification failed. Please try again.' });
+    else {
+      expect(unknown.status()).toBe(401);
+      expect(body).toEqual({ error: 'Invalid email/phone or password.' });
+    }
   });
 
   test('API docs are hidden on deployed servers', async ({ request }) => {

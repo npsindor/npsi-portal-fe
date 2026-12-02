@@ -5,7 +5,7 @@ import { MEMBER, mockApi, NOT_LOGGED_IN } from './mock-api.js';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9kAAAAASUVORK5CYII=', 'base64');
 
 for (const width of [1440, 390]) {
-  test(`${width}px: Student Login sits beside Member Login and opens the student login`, async ({ page }) => {
+  test(`${width}px: Student Login sits beside Member Login and opens Login or Sign up for the student form`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
     await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN });
@@ -16,11 +16,9 @@ for (const width of [1440, 390]) {
     await expect(student).toHaveCount(1);
     await student.click();
     await expect(page).toHaveURL(/\/login\?portal=student&returnTo=%2Fportal%2Fregistration%3Ftype%3Dstudent$/);
-    await expect(page.getByRole('heading', { name: 'Student Login' })).toBeVisible();
-    await expect(page.getByText('student registration (₹100 fee)')).toBeVisible();
-    // New students create an account with the same OTP flow and come back to the student registration.
-    const create = page.getByRole('link', { name: /create/i }).first();
-    await expect(create).toHaveAttribute('href', '/register-account?returnTo=%2Fportal%2Fregistration%3Ftype%3Dstudent');
+    // One "Login or Sign up" screen: a new student signs up by OTP and comes back to the student registration.
+    await expect(page.getByRole('heading', { name: 'Login or Sign up' })).toBeVisible();
+    await expect(page.locator('#code-login-phone')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

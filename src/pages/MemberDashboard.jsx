@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Bell, Users, ArrowRight, UserPlus } from "lucide-react";
+import { CalendarDays, Bell, Users, ArrowRight, UserPlus, Cake } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import MembershipPass from "@/components/MembershipPass";
 import ProfileCompletionCard from "@/components/ProfileCompletionCard";
 import FamilyInvitations from "@/components/FamilyInvitations";
+import VerifyMobileCard from "@/components/VerifyMobileCard";
 import MyEventMemberships from "@/components/event-members/MyEventMemberships";
 import RequestTransferModal from "@/components/RequestTransferModal";
 import { ArrowRightLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { birthdayWishesApi } from "@/api/birthdayWishesApi";
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n";
 import { resolveMyFamily } from "@/lib/resolveMyFamily";
@@ -40,6 +42,9 @@ const L = {
     studentTransferHint: "You're registered as a student. Become a family member by registering yourself (₹500), or ask to join an existing family.",
     becomeMember: "Become a family member · ₹500",
     requestTransfer: "Request Family Transfer",
+    birthdayWishes: "Birthday Wishes",
+    wishesCount: (n) => (n === 1 ? "1 wish received" : `${n} wishes received`),
+    noWishes: "No birthday wishes yet.",
   },
   hi: {
     greeting: "नमस्ते",
@@ -65,11 +70,14 @@ const L = {
     studentTransferHint: "आप स्टूडेंट के रूप में पंजीकृत हैं। स्वयं पंजीकरण (₹500) करके परिवार सदस्य बनें, या किसी मौजूदा परिवार से जुड़ने का अनुरोध करें।",
     becomeMember: "परिवार सदस्य बनें · ₹500",
     requestTransfer: "परिवार ट्रांसफर अनुरोध",
+    birthdayWishes: "जन्मदिन की शुभकामनाएँ",
+    wishesCount: (n) => `${n} शुभकामनाएँ मिलीं`,
+    noWishes: "अभी तक कोई शुभकामना संदेश नहीं मिला है।",
   },
 };
 
 export default function MemberDashboard() {
-  const { user } = useAuth();
+  const { user, checkUserAuth } = useAuth();
   const { lang } = useLang();
   const t = L[lang];
   const [family, setFamily] = useState(null);
@@ -83,6 +91,7 @@ export default function MemberDashboard() {
   const [showTransfer, setShowTransfer] = useState(false);
   // Only the head's login adds members.
   const [canManage, setCanManage] = useState(true);
+  const [wishCount, setWishCount] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -92,6 +101,7 @@ export default function MemberDashboard() {
         setFamily(mine);
         setMembers(mems);
         setStudent(stu);
+        if (mine) birthdayWishesApi.mine().then((data) => setWishCount(data?.total ?? 0), () => setWishCount(null));
         const evs = await base44.entities.Event.list("-date", 5);
         setEvents(evs.filter((e) => e.status === "PUBLISHED"));
         const notifs = await base44.entities.Notification.list("-date", 5);
@@ -118,6 +128,7 @@ export default function MemberDashboard() {
       </div>
 
       {user?.role !== "admin" && <FamilyInvitations onJoined={() => window.location.reload()} />}
+      {user?.role !== "admin" && <VerifyMobileCard user={user} onVerified={checkUserAuth} />}
       {user?.role !== "admin" && <ProfileCompletionCard nudge />}
       {user?.role !== "admin" && <MyEventMemberships />}
       {user?.role !== "admin" && <Link to="/sagun/workspace" className="inline-flex items-center gap-2 rounded-xl border border-gold/30 bg-card px-4 py-3 text-sm font-semibold text-maroon hover:border-maroon">{t.sagunWorkspace}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
@@ -126,6 +137,17 @@ export default function MemberDashboard() {
         <div className="grid gap-6 lg:grid-cols-2">
           <MembershipPass family={family} onFlip={() => setShowCard(true)} />
           <div className="space-y-4">
+            {/* Birthday Wishes: what the family's members received from the home page birthday cards. */}
+            <Link to="/portal/birthday-wishes" className="flex items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-gradient-to-r from-gold/15 to-card p-4 transition hover:border-maroon">
+              <span className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold/25 text-xl" aria-hidden="true">🎂</span>
+                <span>
+                  <span className="flex items-center gap-1.5 font-display text-sm font-semibold uppercase tracking-wide text-maroon"><Cake className="h-4 w-4" aria-hidden="true" /> {t.birthdayWishes}</span>
+                  <span className="block text-xs text-muted-foreground">{wishCount ? t.wishesCount(wishCount) : t.noWishes}</span>
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-maroon" aria-hidden="true" />
+            </Link>
             <div className="rounded-2xl border border-gold/30 bg-card p-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-maroon">{t.familyMembers}</h3>

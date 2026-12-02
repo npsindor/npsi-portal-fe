@@ -27,6 +27,9 @@ describe('API endpoints', () => {
       mobileOtps: '/api/v1/auth/mobile-otps',
       mobileOtpVerifications: '/api/v1/auth/mobile-otps/verifications',
       mobileRegistrations: '/api/v1/auth/mobile-registrations',
+      loginCodes: '/api/v1/auth/login-codes',
+      loginCodeVerifications: '/api/v1/auth/login-codes/verifications',
+      signups: '/api/v1/auth/signups',
     });
     const { registration, familyInvitation, ...me } = API.me;
     assert.deepEqual(me, {

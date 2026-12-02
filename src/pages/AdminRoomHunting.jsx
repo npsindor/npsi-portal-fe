@@ -59,7 +59,7 @@ export default function AdminRoomHunting() {
   };
   const filters = tab === 'listings' ? LISTING_FILTERS : REQUIREMENT_FILTERS;
   const pending = (key) => stats?.[key]?.PENDING || 0;
-  const exportRows = (rows || []).map((row) => (tab === 'listings' ? { reference: row.reference, type: row.propertyType, area: row.area, rent: row.rentAmount, contact: row.contactName, mobile: row.contactMobile, status: row.status, created: row.createdAt } : tab === 'requirements' ? { reference: row.reference, name: row.name, mobile: row.mobile, type: row.propertyType, area: row.area, maxBudget: row.maxBudget, status: row.status, created: row.postedAt } : row));
+  const exportRows = (rows || []).map((row) => (tab === 'listings' ? { ...row, reference: row.reference, type: row.propertyType, area: row.area, rent: row.rentAmount, contact: row.contactName, mobile: row.contactMobile, status: row.status, created: row.createdAt } : tab === 'requirements' ? { ...row, reference: row.reference, name: row.name, mobile: row.mobile, type: row.propertyType, area: row.area, maxBudget: row.maxBudget, status: row.status, created: row.postedAt } : row));
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">

@@ -59,7 +59,6 @@ const AdminSiteVisibility = lazy(() => import('@/pages/AdminSiteVisibility'));
 const AdminRoles = lazy(() => import('@/pages/AdminRoles'));
 const AdminHomeHighlights = lazy(() => import('@/pages/AdminHomeHighlights'));
 const AdminCommunityServices = lazy(() => import('@/pages/AdminCommunityServices'));
-const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const MemberDashboard = lazy(() => import('@/pages/MemberDashboard'));
@@ -83,6 +82,9 @@ const AdminSeniorDisciplineCommittee = lazy(() => import('@/pages/AdminSeniorDis
 const AdminStudents = lazy(() => import('@/pages/AdminStudents'));
 const AdminEventRegistrations = lazy(() => import('@/pages/AdminEventRegistrations'));
 const Feedback = lazy(() => import('@/pages/Feedback'));
+const BirthdayWishes = lazy(() => import('@/pages/BirthdayWishes'));
+const AdminBirthdayWishes = lazy(() => import('@/pages/AdminBirthdayWishes'));
+const AdminBirthdayGreetings = lazy(() => import('@/pages/AdminBirthdayGreetings'));
 const AdminContactInfo = lazy(() => import('@/pages/AdminContactInfo'));
 const AdminFeedback = lazy(() => import('@/pages/AdminFeedback'));
 const AdminTransferRequests = lazy(() => import('@/pages/AdminTransferRequests'));
@@ -161,7 +163,8 @@ const AuthenticatedApp = () => {
       <Route path="/public-feedback" element={<CommunityPage kind="feedback" />} />
       {/* Auth routes */}
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
-      <Route path="/register-account" element={<GuestOnly><Register /></GuestOnly>} />
+      {/* One "Login or Sign up" screen (as on Flipkart): the old Create Account link opens it, keeping ?returnTo=. */}
+      <Route path="/register-account" element={<SignUpRedirect />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
@@ -171,6 +174,7 @@ const AuthenticatedApp = () => {
           <Route path="/portal" element={<MemberDashboard />} />
           <Route path="/portal/registration" element={<PortalRegistration />} />
           <Route path="/portal/family" element={<FamilyOnly><MyFamily /></FamilyOnly>} />
+          <Route path="/portal/birthday-wishes" element={<FamilyOnly><BirthdayWishes /></FamilyOnly>} />
           <Route path="/portal/events" element={<MemberEvents />} />
           <Route path="/portal/event-kharcha" element={<FamilyOnly><MemberEventKharcha /></FamilyOnly>} />
           <Route path="/portal/room-hunting" element={<MyRoomHunting />} />
@@ -214,6 +218,8 @@ const AuthenticatedApp = () => {
           <Route path="/admin/blood-requests" element={<AdminBloodRequests />} />
           <Route path="/admin/audit-log" element={<AdminAuditLog />} />
           <Route path="/admin/family-members" element={<AdminFamilyMembers />} />
+          <Route path="/admin/birthday-wishes" element={<AdminBirthdayWishes />} />
+          <Route path="/admin/birthday-greetings" element={<AdminBirthdayGreetings />} />
           <Route path="/admin/sagun-cards" element={<AdminSagunCards />} />
           <Route path="/admin/event-members" element={<AdminEventMembers />} />
           {/* The old Core Team admin page: Core Team members are managed with every other team now. */}
@@ -253,6 +259,11 @@ function LoginRedirect() {
 // Login and sign-up are for visitors: someone already logged in goes on to where they were heading
 // (a safe ?returnTo=), else to their portal. Decided once, when the session check finishes, so a
 // login completing on this page keeps its own redirect.
+function SignUpRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/login${location.search}`} replace />;
+}
+
 function GuestOnly({ children }) {
   const { isAuthenticated, isLoadingAuth, user } = useAuth();
   const decision = useRef(null);

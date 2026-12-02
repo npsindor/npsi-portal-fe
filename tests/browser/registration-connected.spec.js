@@ -23,16 +23,11 @@ test('header: "Join the Sangathan" is the highlighted call to action', async ({ 
   await expect(page.getByRole('link', { name: 'Join the Organization' })).toHaveCount(0);
 });
 
-test('create account: the mobile field keeps 10 digits and the full name is required', async ({ page }) => {
+test('the old Create Account link opens Login or Sign up and keeps where to return', async ({ page }) => {
   await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN });
-  await page.goto('/register-account');
-  const mobile = page.locator('#otp-mobile');
-  await mobile.pressSequentially('987654321099');
-  await expect(mobile).toHaveValue('9876543210');
-  await mobile.fill('+91 98765 43210');
-  await expect(mobile).toHaveValue('9876543210');
-  await mobile.fill('098765 43210');
-  await expect(mobile).toHaveValue('9876543210');
+  await page.goto('/register-account?returnTo=%2Fportal%2Fregistration');
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fportal%2Fregistration$/);
+  await expect(page.locator('#code-login-phone')).toBeVisible();
 });
 
 test('member registration: titles, date-of-birth rules, Indore areas and the 62 villages (typing allowed)', async ({ page }) => {

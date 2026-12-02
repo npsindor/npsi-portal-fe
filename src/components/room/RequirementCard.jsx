@@ -20,6 +20,7 @@ export default function RequirementCard({ requirement, t, lang, status, actions 
       {requirement.mobile && <a className="flex items-center gap-2 text-maroon hover:underline" href={`tel:+91${requirement.mobile}`}><Phone className="h-4 w-4" />{requirement.mobile}</a>}
       {requirement.email && <a className="flex items-center gap-2 break-all text-maroon hover:underline" href={`mailto:${requirement.email}`}><Mail className="h-4 w-4" />{requirement.email}</a>}
     </div>}
+    {requirement.loginToSeeContact && <p className="border-t border-border pt-2 text-xs font-medium text-maroon">{t.loginForContact}</p>}
     {actions}
   </article>;
 }

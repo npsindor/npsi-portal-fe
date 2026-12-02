@@ -160,6 +160,12 @@ const createLocalAuth = () => ({
   requestMobileOtp: (data) => request(API.auth.mobileOtps, { method: 'POST', body: JSON.stringify(data) }),
   // → { verificationToken } for registerWithMobile / resetPassword({ phone, verificationToken, newPassword }).
   verifyMobileOtp: (data) => request(API.auth.mobileOtpVerifications, { method: 'POST', body: JSON.stringify(data) }),
+  // Login or Sign up (one screen): { mobile } or { email } → a code; then { mobile|email, code } → LOGGED_IN (cookie set)
+  // or NEW_ACCOUNT { verificationToken }; then signUp({ mobile, verificationToken, fullName }) creates and logs in.
+  requestLoginCode: async (data) =>
+    request(API.auth.loginCodes, { method: 'POST', body: JSON.stringify({ ...data, recaptchaToken: await getRecaptchaToken('login_code') }) }),
+  verifyLoginCode: (data) => request(API.auth.loginCodeVerifications, { method: 'POST', body: JSON.stringify(data) }),
+  signUp: (data) => request(API.auth.signups, { method: 'POST', body: JSON.stringify(data) }),
   // The API sets the session cookie.
   registerWithMobile: (data) => request(API.auth.mobileRegistrations, { method: 'POST', body: JSON.stringify(data) }),
   resetPasswordRequest: async (email) => request(API.auth.passwordResets, { method: 'POST', body: JSON.stringify({ email, recaptchaToken: await getRecaptchaToken('password_reset') }) }),

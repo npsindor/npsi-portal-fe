@@ -58,7 +58,7 @@ test('Get started is split in two columns with Today Birthday cards; an empty da
   await page.goto('/');
   const birthday = page.getByRole('region', { name: 'Today Birthday' });
   await birthday.scrollIntoViewIfNeeded();
-  await expect(birthday.getByText('Happy Birthday').first()).toBeVisible();
+  await expect(birthday.getByText(/^🎂 Happy Birthday$/).first()).toBeVisible();
   await expect(birthday.getByText('Neha Patidar')).toBeVisible();
   await expect(birthday.getByRole('img', { name: 'Neha Patidar' })).toHaveText('NP');
   const getStarted = page.getByText('Get started', { exact: true });
@@ -140,7 +140,7 @@ for (const width of [390, 1280]) {
     await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 3');
     await expect(activeSlide(page).getByText('Anita Choudhary')).toBeVisible();
     await expect(activeSlide(page).getByRole('img', { name: 'Anita Choudhary' })).toHaveText('AC');
-    await expect(activeSlide(page).getByText('Happy Birthday')).toBeVisible();
+    await expect(activeSlide(page).getByText(/^🎂 Happy Birthday$/)).toBeVisible();
     // The slider moves on by itself.
     await page.clock.fastForward(4100);
     await expect(activeSlide(page).getByText('Neha Patidar')).toBeVisible();

@@ -5,6 +5,7 @@ import { useLang } from '@/lib/i18n';
 import { indoreAreas, nimadVillages } from '@/lib/contact-info-text';
 import { Button } from '@/components/ui/button';
 import TablePagination from '@/components/admin/TablePagination';
+import ExportMenu from '@/components/ExportMenu';
 
 export default function AdminContactInfo() {
   const { lang, t } = useLang();
@@ -29,11 +30,29 @@ export default function AdminContactInfo() {
   }, [page, pageSize, refresh]);
   const location = (value, options) => lang === 'hi' ? options.find(([en]) => en === value)?.[1] || value : value;
   const labels = ['contact.fullName', 'contact.phone', 'contacts.email', 'contacts.area', 'contacts.village', 'contacts.student', 'contacts.date'];
+  // Export: every entry (all pages), not just the page on screen.
+  const exportColumns = [
+    { key: 'fullName', label: t('contact.fullName') }, { key: 'contactNumber', label: t('contact.phone') }, { key: 'email', label: t('contacts.email') },
+    { key: 'indoreArea', label: t('contacts.area') }, { key: 'nativeVillage', label: t('contacts.village') }, { key: 'studentText', label: t('contacts.student') },
+    { key: 'createdAt', label: t('contacts.date') },
+  ];
+  const loadAll = async () => {
+    const all = [];
+    for (let offset = 0; ; offset += 100) {
+      const data = await base44.contactInfo.list({ limit: 100, offset });
+      all.push(...(data.items || data.rows || []));
+      if (!data.total || all.length >= data.total || !(data.items || data.rows || []).length) break;
+    }
+    return all.map((item) => ({ ...item, studentText: t(item.isStudent ? 'contacts.yes' : 'contacts.no') }));
+  };
   const values = item => [item.fullName, item.contactNumber, item.email || '—', location(item.indoreArea, indoreAreas), location(item.nativeVillage, nimadVillages), t(item.isStudent ? 'contacts.yes' : 'contacts.no'), new Date(item.createdAt).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN')];
   return <section className="space-y-5 text-foreground">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-2xl font-bold tracking-tight">{t('contacts.title')}</h1><p className="mt-1 text-sm text-muted-foreground">{t('contacts.description')}</p></div>
-      <Button variant="outline" onClick={() => setRefresh(n => n + 1)} disabled={loading}><RefreshCw className="mr-2 h-4 w-4" />{t('contacts.refresh')}</Button>
+      <div className="flex items-center gap-2">
+        <ExportMenu filename="contact-info" title={t('contacts.title')} columns={exportColumns} loadRows={loadAll} />
+        <Button variant="outline" onClick={() => setRefresh(n => n + 1)} disabled={loading}><RefreshCw className="mr-2 h-4 w-4" />{t('contacts.refresh')}</Button>
+      </div>
     </div>
     <div className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm" aria-busy={loading}>
       <div className="flex items-center justify-between gap-3 border-b border-border p-4">

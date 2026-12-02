@@ -43,6 +43,11 @@ export const API = {
   bloodHelp: `${API_PREFIX}/blood-help`,
   // Home page: family heads carousel and today's birthdays (admin-chosen families only).
   homeMembers: `${API_PREFIX}/home-members`,
+  // Birthday wishes: sent from the home page birthday cards, read by the family, moderated by the super admin.
+  birthdayWishes: `${API_PREFIX}/birthday-wishes`,
+  myBirthdayWishes: `${API_PREFIX}/me/birthday-wishes`,
+  // Admin → Birthday Greetings: the Sangathan's automatic birthday email / SMS.
+  birthdayGreetings: `${API_PREFIX}/birthday-greetings`,
   // Admin → Families → select-all "On website": show or hide many families on the home page in one request.
   familyHomeVisibility: `${API_PREFIX}/families/home-visibility`,
   // Super admin: every deletion (who, when, what, a copy of the record). Read only.
@@ -66,6 +71,9 @@ export const API = {
     mobileOtps: `${API_PREFIX}/auth/mobile-otps`,
     mobileOtpVerifications: `${API_PREFIX}/auth/mobile-otps/verifications`,
     mobileRegistrations: `${API_PREFIX}/auth/mobile-registrations`,
+    loginCodes: `${API_PREFIX}/auth/login-codes`,
+    loginCodeVerifications: `${API_PREFIX}/auth/login-codes/verifications`,
+    signups: `${API_PREFIX}/auth/signups`,
   },
   me: {
     family: `${API_PREFIX}/me/family`,
