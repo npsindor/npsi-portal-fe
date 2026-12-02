@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, mockApi } from './mock-api.js';
+import { ADMIN, MEMBER as MEMBER_ACCOUNT, mockApi } from './mock-api.js';
 
 const application = {
   id: 'app-1',
@@ -71,4 +71,33 @@ test('Registrations show mobile, email and village (native place for older ones)
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /CSV/ }).click()]);
   const csv = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
   for (const text of ['Mobile', 'Email', 'Village', '9876500002', 'ram@example.com', 'Borawan', 'Kasrawad']) expect(csv).toContain(text);
+});
+
+test('export: the super admin gets every field (members in numbered columns); a sub-admin only the table columns', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const app = { ...application, village: 'Borawan', gotra: 'Kashyap', pincode: '452001', membersData: [{ name: 'Ram Patidar', relationship: 'Self', dob: '1980-02-03' }, { name: 'Sita Patidar', relationship: 'Spouse', mobile: '9000000002' }] };
+  const csvOf = async () => {
+    await page.getByRole('button', { name: /Export/ }).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /CSV/ }).click()]);
+    return { name: download.suggestedFilename(), text: Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8') };
+  };
+  await mockApi(page, { 'GET /auth/me': ADMIN, 'GET /applications': [app] });
+  await page.goto('/admin/applications');
+  await expect(page.getByRole('row', { name: /Ram Patidar/ })).toBeVisible();
+  const full = await csvOf();
+  expect(full.name).toBe('applications-full.csv');
+  const header = full.text.split(/\r?\n/)[0];
+  for (const label of ['Application ID', 'Mobile', 'District', 'Gotra', 'PIN code', 'Member 1 · Name', 'Member 1 · Date of birth', 'Member 2 · Name', 'Member 2 · Mobile']) expect(header).toContain(label);
+  expect(full.text).toContain('Sita Patidar');
+
+  const staff = { ...MEMBER_ACCOUNT, adminAccess: { areas: ['REGISTRATIONS'], allVillages: true, villages: [] } };
+  await mockApi(page, { 'GET /auth/me': staff, 'GET /applications': [app] });
+  await page.goto('/admin/applications');
+  await expect(page.getByRole('row', { name: /Ram Patidar/ })).toBeVisible();
+  const limited = await csvOf();
+  expect(limited.name).toBe('applications.csv');
+  const staffHeader = limited.text.split(/\r?\n/)[0];
+  expect(staffHeader).not.toContain('Member 1');
+  expect(staffHeader).not.toContain('Gotra');
 });

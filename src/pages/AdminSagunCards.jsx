@@ -8,6 +8,7 @@ import PdfPages from '@/components/sagun-cards/PdfPages';
 import { sagunApi } from '@/api/sagunApi';
 import { printBlob, sagunCardsApi, saveBlob } from '@/api/sagunCardsApi';
 import { useLang } from '@/lib/i18n';
+import ExportMenu from '@/components/ExportMenu';
 
 const LIST_TABS = { all: {}, boys: { category: 'GROOM' }, girls: { category: 'BRIDE' }, pending: { state: 'PENDING' }, approved: { state: 'APPROVED' }, rejected: { state: 'REJECTED' } };
 const button = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold hover:bg-muted disabled:opacity-50';
@@ -175,7 +176,13 @@ export default function AdminSagunCards() {
   return <div className="space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="flex items-center gap-2 font-display text-2xl font-semibold text-maroon"><IdCard className="h-6 w-6" />{t.title}</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">{t.sub}</p></div>
-      <button type="button" className={button} onClick={load}><RefreshCw className="h-3.5 w-3.5" />{t.refresh}</button>
+      <div className="flex items-center gap-2">
+        <ExportMenu filename="shagun-cards" title={t.title} rows={cards || []} columns={[
+          { key: 'profileCode', label: lang === 'hi' ? 'प्रोफ़ाइल कोड' : 'Profile code' }, { key: 'name', label: lang === 'hi' ? 'नाम' : 'Name' }, { key: 'place', label: lang === 'hi' ? 'स्थान' : 'Place' },
+          { key: 'category', label: lang === 'hi' ? 'श्रेणी' : 'Category' }, { key: 'profileStatus', label: lang === 'hi' ? 'स्थिति' : 'Status' },
+        ]} />
+        <button type="button" className={button} onClick={load}><RefreshCw className="h-3.5 w-3.5" />{t.refresh}</button>
+      </div>
     </header>
     <nav aria-label={t.title} className="-mx-1 flex gap-1 overflow-x-auto pb-1">
       {Object.entries(t.tabs).map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold ${tab === key ? 'bg-maroon text-cream' : 'text-muted-foreground hover:bg-muted'}`}>{label}</button>)}

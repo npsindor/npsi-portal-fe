@@ -50,6 +50,7 @@ export default function AdminBloodRequests() {
 
   const cities = [...new Set((rows || []).map((row) => row.city))].sort();
   const exportRows = (rows || []).map((row) => ({
+    ...row,
     reference: row.reference,
     requestedOn: formatDay(row.requestedOn, lang),
     patient: row.patientName,

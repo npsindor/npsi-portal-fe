@@ -48,9 +48,10 @@ test('payments: the count and amount received sit beside Refresh, and Export dow
   const download = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: 'CSV' }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('registration-payments.csv');
+  // The super admin's export carries the full details: the table's columns first, then every other field.
+  expect(file.suggestedFilename()).toBe('registration-payments-full.csv');
   const csv = (await (await import('node:fs/promises')).readFile(await file.path(), 'utf8')).replace(/^﻿/, '').split('\r\n');
-  expect(csv[0]).toBe('Transaction,Date,Applicant,Mobile,Email,Type,Application,Amount,UTR,Status,Remarks,Approved by,Reviewed on,Refund amount,Refund reference');
+  expect(csv[0].startsWith('Transaction,Date,Applicant,Mobile,Email,Type,Application,Amount,UTR,Status,Remarks,Approved by,Reviewed on,Refund amount,Refund reference,')).toBe(true);
   expect(csv[1]).toContain('TXN-1,');
   expect(csv[1]).toContain(',Applicant 1,9000000000,,Family,NPSI-APP-1,500,412345678901,Verified,"Matched, ""ok""",Ramesh Patidar,');
   expect(csv[2]).toContain(',Applicant 2,9000000001,,Student,NPSI-APP-2,100,,Awaiting review,,,');
@@ -61,7 +62,7 @@ test('payments: the count and amount received sit beside Refresh, and Export dow
   await header.getByRole('button', { name: 'Export' }).click();
   const filtered = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: 'CSV' }).click();
-  expect((await filtered).suggestedFilename()).toBe('registration-payments-verified.csv');
+  expect((await filtered).suggestedFilename()).toBe('registration-payments-verified-full.csv');
 });
 
 test('payments in Hindi: count, total and Export labels', async ({ page }) => {

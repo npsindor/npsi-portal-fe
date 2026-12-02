@@ -5,6 +5,7 @@ import { API_BASE_URL } from '@/api/apiBaseUrl';
 import { useLang } from '@/lib/i18n';
 import SearchBox from '@/components/admin/SearchBox';
 import { suggestValues } from "@/lib/search-suggestions";
+import ExportMenu from '@/components/ExportMenu';
 import { apiFetch } from '@/api/base44Client';
 
 const STATUSES = ['OPEN', 'COMPLETED', 'CANCELLED', 'CLOSED', 'ARCHIVED'];
@@ -44,7 +45,13 @@ export default function AdminTransportation() {
   };
   const date = (value) => new Date(value).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   return <div className="space-y-5">
-    <div><h1 className="flex items-center gap-2 font-display text-2xl font-semibold text-maroon"><Route className="h-6 w-6" />{t.title}</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">{t.sub}</p></div>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><h1 className="flex items-center gap-2 font-display text-2xl font-semibold text-maroon"><Route className="h-6 w-6" />{t.title}</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">{t.sub}</p></div>
+      <ExportMenu filename="travel-assistance" title={t.title} rows={rows || []} columns={[
+        { key: 'name', label: lang === 'hi' ? 'नाम' : 'Name' }, { key: 'phone', label: lang === 'hi' ? 'मोबाइल' : 'Mobile' }, { key: 'kind', label: lang === 'hi' ? 'प्रकार' : 'Type' }, { key: 'origin', label: lang === 'hi' ? 'कहाँ से' : 'From' },
+        { key: 'destination', label: lang === 'hi' ? 'कहाँ तक' : 'To' }, { key: 'travelDate', label: lang === 'hi' ? 'तिथि' : 'Date' }, { key: 'status', label: lang === 'hi' ? 'स्थिति' : 'Status' },
+      ]} />
+    </div>
     <div className="flex flex-wrap items-center gap-2">
       {['', ...STATUSES].map((value) => <button key={value || 'all'} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${status === value ? 'border-maroon bg-maroon text-cream' : 'border-border hover:bg-muted'}`}>{value ? t.status[value] : t.all}</button>)}
       <select aria-label={t.any} value={kind} onChange={(event) => setKind(event.target.value)} className="h-8 rounded-full border border-border bg-card px-3 text-xs"><option value="">{t.any}</option><option value="REQUEST">{t.requests}</option><option value="OFFER">{t.offers}</option></select>

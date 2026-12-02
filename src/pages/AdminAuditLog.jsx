@@ -112,6 +112,7 @@ export default function AdminAuditLog() {
     { key: "path", label: "Path" },
   ];
   const exportRows = data.rows.map((row) => ({
+    ...row,
     when: when(row.createdAt),
     who: [row.actorName, row.actorEmail].filter(Boolean).join(" · ") || t.unknown,
     role: t.roles[row.actorRole] || row.actorRole || "",
