@@ -453,6 +453,10 @@ const serverErrorsHi = {
   'A valid 6-digit PIN code is required.': 'मान्य 6 अंकों का पिन कोड दर्ज करें।',
   "This application can't be changed now.": 'यह आवेदन अभी बदला नहीं जा सकता।',
   'Add your 10-digit mobile number in your profile before registering.': 'पंजीकरण से पहले अपनी प्रोफ़ाइल में 10 अंकों का मोबाइल नंबर जोड़ें।',
+  'Verify your mobile number first: we send a code to it. Then submit the registration.': 'पहले अपना मोबाइल नंबर सत्यापित करें: हम उस पर कोड भेजेंगे। फिर पंजीकरण जमा करें।',
+  'An account with this email already exists.': 'इस ईमेल से खाता पहले से मौजूद है।',
+  'The code could not be emailed right now. Please try again later.': 'अभी कोड ईमेल नहीं हो सका। कृपया बाद में फिर कोशिश करें।',
+  'Your email verification has expired. Please verify your email again.': 'आपका ईमेल सत्यापन समाप्त हो गया है। कृपया ईमेल फिर से सत्यापित करें।',
   // Security rules (open issues list, Nov 2026).
   'This mobile number or email already belongs to an active member of another family. To move them into your family, send a transfer request instead.':
     'यह मोबाइल नंबर या ईमेल पहले से किसी दूसरे परिवार के सक्रिय सदस्य का है। उन्हें अपने परिवार में लाने के लिए ट्रांसफर अनुरोध भेजें।',

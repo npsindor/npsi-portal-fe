@@ -81,8 +81,8 @@ test('Login or Sign up: a new number gives its name, the account is created and 
   expect(sent.signup).toEqual({ mobile: '9876543210', verificationToken: 'v-token', fullName: 'New Member' });
 });
 
-test('Login or Sign up: "Use Email-ID" sends the email instead; a bad number is caught first', async ({ page }) => {
-  const sent = await codeFlow(page, { newAccount: false });
+test('Login or Sign up: "Use Email-ID" sends the email; a new email gives its name and signs up (mobile verified later)', async ({ page }) => {
+  const sent = await codeFlow(page, { newAccount: true });
   await page.goto('/login');
   await page.locator('#code-login-phone').fill('12345');
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -90,8 +90,16 @@ test('Login or Sign up: "Use Email-ID" sends the email instead; a bad number is 
   await page.getByRole('button', { name: 'Use Email-ID' }).click();
   await page.locator('#code-login-email').fill('Member@Example.com');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText(/If an account uses member@example.com/i)).toBeVisible();
+  await expect(page.getByText('Enter the code sent to member@example.com.')).toBeVisible();
   expect(sent.code).toEqual({ email: 'member@example.com', recaptchaToken: 'test-recaptcha-token' });
+  await page.locator('#code-login-code').fill('123456');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByText('member@example.com is verified. Tell us your name to finish.')).toBeVisible();
+  await expect(page.getByText(/verify your mobile number after logging in/)).toBeVisible();
+  await page.locator('#code-login-name').fill('Email Member');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/join$/);
+  expect(sent.signup).toEqual({ email: 'member@example.com', verificationToken: 'v-token', fullName: 'Email Member' });
 });
 
 test('password reset shows a rate-limit message when the API returns 429', async ({ page }) => {

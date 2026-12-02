@@ -17,10 +17,11 @@ const COPY = {
     continue: "Continue",
     terms: "By continuing, you agree to the Sangathan's rules and privacy terms.",
     codeSentPhone: "Enter the code sent to +91 {mobile}.",
-    codeSentEmail: "If an account uses {email}, a sign-in code is on its way. New here? Continue with your mobile number.",
+    codeSentEmail: "Enter the code sent to {email}.",
     change: "Change",
     newTitle: "Welcome! Create your account",
-    newSub: "+91 {mobile} is verified. Tell us your name to finish.",
+    newSub: "{who} is verified. Tell us your name to finish.",
+    newSubEmail: "You can verify your mobile number after logging in; it's needed before you submit a registration.",
     fullName: "Full name",
     create: "Create account",
     creating: "Creating…",
@@ -36,10 +37,11 @@ const COPY = {
     continue: "जारी रखें",
     terms: "जारी रखकर आप संगठन के नियमों और गोपनीयता शर्तों से सहमत होते हैं।",
     codeSentPhone: "+91 {mobile} पर भेजा गया कोड दर्ज करें।",
-    codeSentEmail: "यदि कोई खाता {email} का उपयोग करता है, तो साइन-इन कोड भेजा जा रहा है। नए हैं? अपने मोबाइल नंबर से जारी रखें।",
+    codeSentEmail: "{email} पर भेजा गया कोड दर्ज करें।",
     change: "बदलें",
     newTitle: "स्वागत है! अपना खाता बनाएँ",
-    newSub: "+91 {mobile} सत्यापित हो गया। पूरा करने के लिए अपना नाम बताएँ।",
+    newSub: "{who} सत्यापित हो गया। पूरा करने के लिए अपना नाम बताएँ।",
+    newSubEmail: "लॉगिन के बाद आप अपना मोबाइल नंबर सत्यापित कर सकते हैं; पंजीकरण जमा करने से पहले यह ज़रूरी है।",
     fullName: "पूरा नाम",
     create: "खाता बनाएँ",
     creating: "बनाया जा रहा है…",
@@ -118,7 +120,7 @@ export default function CodeLogin({ onDone }) {
     if (!fullName.trim()) return setError(t.nameRequired);
     setBusy(true);
     try {
-      onDone(await base44.auth.signUp({ mobile: digits, verificationToken, fullName: fullName.trim() }), true);
+      onDone(await base44.auth.signUp({ ...target, verificationToken, fullName: fullName.trim() }), true);
     } catch (err) {
       fail(err);
     } finally {
@@ -235,7 +237,8 @@ export default function CodeLogin({ onDone }) {
         <form onSubmit={createAccount} className="space-y-4">
           <div>
             <h2 className="font-display text-lg font-semibold text-foreground">{t.newTitle}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{fill(t.newSub, { mobile: digits })}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{fill(t.newSub, { who: byEmail ? email.trim().toLowerCase() : `+91 ${digits}` })}</p>
+            {byEmail && <p className="mt-1 text-xs text-muted-foreground">{t.newSubEmail}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="code-login-name">{t.fullName}</Label>

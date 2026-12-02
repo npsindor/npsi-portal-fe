@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import MembershipPass from "@/components/MembershipPass";
 import ProfileCompletionCard from "@/components/ProfileCompletionCard";
 import FamilyInvitations from "@/components/FamilyInvitations";
+import VerifyMobileCard from "@/components/VerifyMobileCard";
 import MyEventMemberships from "@/components/event-members/MyEventMemberships";
 import RequestTransferModal from "@/components/RequestTransferModal";
 import { ArrowRightLeft } from "lucide-react";
@@ -69,7 +70,7 @@ const L = {
 };
 
 export default function MemberDashboard() {
-  const { user } = useAuth();
+  const { user, checkUserAuth } = useAuth();
   const { lang } = useLang();
   const t = L[lang];
   const [family, setFamily] = useState(null);
@@ -118,6 +119,7 @@ export default function MemberDashboard() {
       </div>
 
       {user?.role !== "admin" && <FamilyInvitations onJoined={() => window.location.reload()} />}
+      {user?.role !== "admin" && <VerifyMobileCard user={user} onVerified={checkUserAuth} />}
       {user?.role !== "admin" && <ProfileCompletionCard nudge />}
       {user?.role !== "admin" && <MyEventMemberships />}
       {user?.role !== "admin" && <Link to="/sagun/workspace" className="inline-flex items-center gap-2 rounded-xl border border-gold/30 bg-card px-4 py-3 text-sm font-semibold text-maroon hover:border-maroon">{t.sagunWorkspace}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
