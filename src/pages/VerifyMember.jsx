@@ -1,40 +1,43 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { ShieldCheck, Users, Calendar, XCircle, Loader2 } from "lucide-react";
 import PublicNav from "@/components/PublicNav";
 import { base44 } from "@/api/base44Client";
 import { loginPathFor } from "@/lib/login-routes";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function VerifyMember() {
   const { familyId } = useParams();
+  const location = useLocation();
+  const { user, isLoadingAuth } = useAuth();
+  // New cards carry a random token (public check). A card with the sequential family id needs a login: a logged-out
+  // visitor goes straight to the login page, and the lookup is never called anonymously.
+  const byFamilyId = /^NPSI-FAM-/i.test(familyId || "");
+  const mustLogIn = byFamilyId && !isLoadingAuth && !user;
   const [family, setFamily] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    if (byFamilyId && (isLoadingAuth || !user)) return undefined;
     let cancelled = false;
     (async () => {
       setLoading(true);
       setNotFound(false);
       try {
-        // New cards carry a random token; cards printed before December 2026 carry the family id (members only).
-        const { family: found } = /^NPSI-FAM-/i.test(familyId) ? await base44.verifyFamily(familyId) : await base44.verifyCard(familyId);
+        const { family: found } = byFamilyId ? await base44.verifyFamily(familyId) : await base44.verifyCard(familyId);
         if (cancelled) return;
         setFamily(found);
-      } catch (error) {
-        // An older card (family id) checked without a login: log in, then come back here.
-        if (error?.status === 401 && !cancelled) {
-          cancelled = true; // keep the spinner while the browser moves to the login page
-          window.location.assign(loginPathFor(window.location));
-          return;
-        }
+      } catch {
         if (!cancelled) setNotFound(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [familyId]);
+  }, [familyId, byFamilyId, isLoadingAuth, user]);
+
+  if (mustLogIn) return <Navigate to={loginPathFor(location)} replace />;
 
   return (
     <div className="min-h-screen bg-background">
