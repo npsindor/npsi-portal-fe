@@ -111,6 +111,8 @@ test('admin login: the password step asks for the emailed code, which finishes t
 });
 
 test('admin login: a code sent by SMS says so (phone, SMS provider name), and a resend that fell back to email switches the notice', async ({ page }) => {
+  // Running 31 seconds of timers on the fake clock is slow in WebKit: allow this test more time.
+  test.slow();
   let logins = 0;
   await mockApi(page);
   await page.route('**/api/v1/auth/**', async (route) => {
