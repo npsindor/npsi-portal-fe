@@ -243,11 +243,14 @@ export default function MyFamily() {
   const relLabel = (r) => (r && relLabels[r] ? relLabels[r][lang] : r) || "";
   const genderLabel = (g) => (g && genderLabels[g] ? genderLabels[g][lang] : g) || "";
 
+  const [role, setRole] = useState({ manage: true, myMemberId: null });
   const load = async () => {
     try {
-      const { family: mine, members: mems } = await resolveMyFamily(user);
+      const { family: mine, members: mems, canManageMembers, myMemberId } = await resolveMyFamily(user);
       setFamily(mine);
       setMembers(mems);
+      // Only the head's login adds, edits and removes members; anyone else edits only their own record.
+      setRole({ manage: canManageMembers !== false, myMemberId: myMemberId || null });
       // Undecided transfer requests: one member can have only one at a time.
       setOpenTransfers(await base44.me.transferRequests().catch(() => []));
     } catch {} finally { setLoading(false); }
@@ -434,7 +437,7 @@ export default function MyFamily() {
         </div>
         <div className="flex flex-wrap gap-2">
           {/* Members are added to an approved family only (a Student account has none; the server refuses it too). */}
-          {family && (
+          {family && role.manage && (
             <button onClick={openAdd} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-maroon px-5 py-2.5 text-sm font-semibold text-cream shadow-sm transition hover:bg-maroon-dark">
               <UserPlus className="h-4 w-4" /> {t.addMember}
             </button>
@@ -484,10 +487,12 @@ export default function MyFamily() {
             </div>
             <SagunToggle member={m} info={sagun[m.id]} t={t} busy={sagunBusy === m.id} onToggle={toggleSagun} />
             <div className="mt-4 flex gap-2">
+              {(role.manage || m.id === role.myMemberId) && (
               <button onClick={() => openEdit(m)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-gold/40 px-3 py-1.5 text-xs font-semibold text-maroon transition hover:bg-gold/10">
                 <Pencil className="h-3 w-3" /> {t.edit}
               </button>
-              {!isOwnRelationship(m.relationship) && (
+              )}
+              {role.manage && !isOwnRelationship(m.relationship) && (
                 <button onClick={() => setConfirmRemove(m)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition hover:bg-destructive/5">
                   <Trash2 className="h-3 w-3" /> {t.remove}
                 </button>

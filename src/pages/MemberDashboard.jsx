@@ -81,11 +81,14 @@ export default function MemberDashboard() {
   const [showCard, setShowCard] = useState(false);
   const [showQrZoom, setShowQrZoom] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
+  // Only the head's login adds members.
+  const [canManage, setCanManage] = useState(true);
 
   useEffect(() => {
     (async () => {
       try {
-        const { family: mine, members: mems, student: stu } = await resolveMyFamily(user);
+        const { family: mine, members: mems, student: stu, canManageMembers } = await resolveMyFamily(user);
+        setCanManage(canManageMembers !== false);
         setFamily(mine);
         setMembers(mems);
         setStudent(stu);
@@ -132,9 +135,11 @@ export default function MemberDashboard() {
                 <Users className="h-5 w-5" /> {family.memberCount || members.length}
                 <span className="text-sm font-normal text-muted-foreground">{t.membersUnit}</span>
               </div>
-              <Link to="/portal/family" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-maroon px-4 py-2 text-xs font-semibold text-cream hover:bg-maroon-dark">
-                <UserPlus className="h-3.5 w-3.5" /> {t.addMember}
-              </Link>
+              {canManage && (
+                <Link to="/portal/family" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-maroon px-4 py-2 text-xs font-semibold text-cream hover:bg-maroon-dark">
+                  <UserPlus className="h-3.5 w-3.5" /> {t.addMember}
+                </Link>
+              )}
             </div>
             <div className="rounded-2xl border border-gold/30 bg-card p-5">
               <div className="flex items-center justify-between">
