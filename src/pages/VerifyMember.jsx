@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { ShieldCheck, Users, Calendar, XCircle, Loader2 } from "lucide-react";
 import PublicNav from "@/components/PublicNav";
 import { base44 } from "@/api/base44Client";
+import { loginPathFor } from "@/lib/login-routes";
 
 export default function VerifyMember() {
   const { familyId } = useParams();
@@ -20,7 +21,13 @@ export default function VerifyMember() {
         const { family: found } = /^NPSI-FAM-/i.test(familyId) ? await base44.verifyFamily(familyId) : await base44.verifyCard(familyId);
         if (cancelled) return;
         setFamily(found);
-      } catch {
+      } catch (error) {
+        // An older card (family id) checked without a login: log in, then come back here.
+        if (error?.status === 401 && !cancelled) {
+          cancelled = true; // keep the spinner while the browser moves to the login page
+          window.location.assign(loginPathFor(window.location));
+          return;
+        }
         if (!cancelled) setNotFound(true);
       } finally {
         if (!cancelled) setLoading(false);
@@ -39,7 +46,7 @@ export default function VerifyMember() {
             <Loader2 className="h-8 w-8 animate-spin text-maroon" />
             <p className="text-sm text-muted-foreground">Verifying membership…</p>
           </div>
-        ) : notFound ? (
+        ) : notFound || !family ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-16 text-center">
             <XCircle className="h-10 w-10 text-red-500" />
             <h2 className="font-display text-xl font-semibold text-red-700">Invalid or Unknown Membership</h2>

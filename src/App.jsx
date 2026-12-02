@@ -127,10 +127,9 @@ const AuthenticatedApp = () => {
       {/* "Join the Sangathan": choose family or student registration. */}
       <Route path="/join" element={<JoinSangathan />} />
       <Route path="/application-status" element={<ApplicationStatus />} />
-      {/* Family ids are sequential: verifying a card needs a login so nobody can list every family. */}
-      <Route element={<ProtectedRoute unauthenticatedElement={<LoginRedirect />} />}>
-        <Route path="/verify/:familyId" element={<VerifyMember />} />
-      </Route>
+      {/* Public: new cards carry a random token. A card with the (sequential) family id needs a login; the page sends a
+          logged-out visitor to log in for that one. */}
+      <Route path="/verify/:familyId" element={<VerifyMember />} />
       <Route path="/rules" element={<Navigate to="/about#rules" replace />} />
       <Route path="/principles" element={<Navigate to="/about#principles" replace />} />
       <Route path="/help" element={<Help />} />
