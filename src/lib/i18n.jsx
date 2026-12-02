@@ -486,6 +486,7 @@ const translations = {
 
     // Feedback module
     "portal.feedback": "Feedback",
+    "portal.birthdayWishes": "Birthday Wishes",
     "fb.title": "Send Feedback",
     "fb.sub": "Share your suggestions, issues, or appreciation.",
     "fb.type": "Feedback Type",
@@ -1105,6 +1106,7 @@ const translations = {
 
     // Feedback module
     "portal.feedback": "फ़ीडबैक",
+    "portal.birthdayWishes": "जन्मदिन की शुभकामनाएँ",
     "fb.title": "फ़ीडबैक भेजें",
     "fb.sub": "अपने सुझाव, समस्याएँ या प्रशंसा साझा करें।",
     "fb.type": "फ़ीडबैक प्रकार",

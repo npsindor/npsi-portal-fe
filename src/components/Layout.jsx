@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Home, Users, CalendarDays, Bell, Settings, LogOut, Menu, X, Globe, MessageSquare, Wallet, House, ShieldCheck } from "lucide-react";
+import { Home, Users, CalendarDays, Bell, Settings, LogOut, Menu, X, Globe, MessageSquare, Wallet, House, ShieldCheck, Cake } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { isFamilyOnlyPath } from "@/lib/student-flow";
 import LanguageToggle from "@/components/LanguageToggle";
@@ -24,6 +24,8 @@ export default function Layout() {
   const navItems = [
     { label: t("portal.home"), path: "/portal", icon: Home },
     { label: t("portal.family"), path: "/portal/family", icon: Users },
+    // Wishes the family's members received from the home page birthday cards (kept off the phone's bottom bar).
+    { label: t("portal.birthdayWishes"), path: "/portal/birthday-wishes", icon: Cake, bottom: false },
     { label: t("portal.events"), path: "/portal/events", icon: CalendarDays },
     { label: t("portal.eventKharcha"), path: "/portal/event-kharcha", icon: Wallet },
     { label: t("portal.roomHunting"), path: "/portal/room-hunting", icon: House },

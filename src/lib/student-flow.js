@@ -9,5 +9,5 @@ export const isStudentReturn = (returnTo) => /[?&]type=student(?:&|$)/.test(Stri
 export const USE_FAMILY_LOGIN = 'Your account is registered as an NPS Family Member. Please use Family Member Login to access your account.';
 export const USE_STUDENT_LOGIN = 'Your account is registered as an NPS Student. Please use Student Login to access your account.';
 // Portal pages that only make sense for a family (a student account has none).
-export const FAMILY_ONLY_PATHS = ['/portal/family', '/portal/event-kharcha'];
+export const FAMILY_ONLY_PATHS = ['/portal/family', '/portal/event-kharcha', '/portal/birthday-wishes'];
 export const isFamilyOnlyPath = (path) => FAMILY_ONLY_PATHS.some((prefix) => String(path || '').split(/[?#]/)[0].startsWith(prefix));

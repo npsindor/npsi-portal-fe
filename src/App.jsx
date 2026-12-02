@@ -82,6 +82,8 @@ const AdminSeniorDisciplineCommittee = lazy(() => import('@/pages/AdminSeniorDis
 const AdminStudents = lazy(() => import('@/pages/AdminStudents'));
 const AdminEventRegistrations = lazy(() => import('@/pages/AdminEventRegistrations'));
 const Feedback = lazy(() => import('@/pages/Feedback'));
+const BirthdayWishes = lazy(() => import('@/pages/BirthdayWishes'));
+const AdminBirthdayWishes = lazy(() => import('@/pages/AdminBirthdayWishes'));
 const AdminContactInfo = lazy(() => import('@/pages/AdminContactInfo'));
 const AdminFeedback = lazy(() => import('@/pages/AdminFeedback'));
 const AdminTransferRequests = lazy(() => import('@/pages/AdminTransferRequests'));
@@ -171,6 +173,7 @@ const AuthenticatedApp = () => {
           <Route path="/portal" element={<MemberDashboard />} />
           <Route path="/portal/registration" element={<PortalRegistration />} />
           <Route path="/portal/family" element={<FamilyOnly><MyFamily /></FamilyOnly>} />
+          <Route path="/portal/birthday-wishes" element={<FamilyOnly><BirthdayWishes /></FamilyOnly>} />
           <Route path="/portal/events" element={<MemberEvents />} />
           <Route path="/portal/event-kharcha" element={<FamilyOnly><MemberEventKharcha /></FamilyOnly>} />
           <Route path="/portal/room-hunting" element={<MyRoomHunting />} />
@@ -214,6 +217,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/blood-requests" element={<AdminBloodRequests />} />
           <Route path="/admin/audit-log" element={<AdminAuditLog />} />
           <Route path="/admin/family-members" element={<AdminFamilyMembers />} />
+          <Route path="/admin/birthday-wishes" element={<AdminBirthdayWishes />} />
           <Route path="/admin/sagun-cards" element={<AdminSagunCards />} />
           <Route path="/admin/event-members" element={<AdminEventMembers />} />
           {/* The old Core Team admin page: Core Team members are managed with every other team now. */}

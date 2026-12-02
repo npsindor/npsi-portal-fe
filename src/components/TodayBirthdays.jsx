@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Cake, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { Cake, ChevronLeft, ChevronRight, Gift, MapPin } from "lucide-react";
 import { homeMembersApi } from "@/api/homeMembersApi";
 import MemberAvatar from "@/components/MemberAvatar";
 import { useLang } from "@/lib/i18n";
+import WishDialog, { WISH_COPY } from "@/components/birthday/WishDialog";
 
 const COPY = {
   en: {
@@ -37,7 +38,7 @@ const AUTOPLAY_MS = 4000;
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // One greeting card: a festive frame with the photo and name in the middle.
-function BirthdayCard({ person, t }) {
+function BirthdayCard({ person, t, onWish, wishLabel }) {
   return (
     <div className="bday-card relative flex h-full min-h-[19rem] flex-col items-center justify-center overflow-hidden rounded-2xl px-4 py-6 text-center text-cream">
       <span className="bday-float bday-float-1" aria-hidden="true">🎈</span>
@@ -57,6 +58,15 @@ function BirthdayCard({ person, t }) {
         </p>
       )}
       <p className="relative mt-3 max-w-[16rem] text-xs leading-relaxed text-cream/75">{t.wishLine}</p>
+      {/* Anyone may send this person a wish (by their member id); the family reads it in Birthday Wishes. */}
+      <button
+        type="button"
+        onClick={() => onWish(person)}
+        aria-label={`${wishLabel} — ${person.name}`}
+        className="bday-wish-btn relative mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-bold text-maroon shadow-lg transition hover:-translate-y-0.5 hover:bg-gold-light hover:shadow-xl active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
+        <Gift className="h-4 w-4" aria-hidden="true" /> {wishLabel}
+      </button>
     </div>
   );
 }
@@ -71,6 +81,8 @@ export default function TodayBirthdays() {
   const [rows, setRows] = useState(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [wishFor, setWishFor] = useState(null);
+  const wishLabel = (WISH_COPY[lang] || WISH_COPY.en).button;
   const touchX = useRef(null);
   useEffect(() => {
     homeMembersApi.birthdays().then((list) => setRows(Array.isArray(list) ? list : [])).catch(() => setRows([]));
@@ -82,12 +94,12 @@ export default function TodayBirthdays() {
   const count = people?.length || 0;
   const go = useCallback((next) => setIndex((count + next) % Math.max(count, 1)), [count]);
   useEffect(() => {
-    if (count < 2 || paused || reducedMotion()) return undefined;
+    if (count < 2 || paused || wishFor || reducedMotion()) return undefined;
     const timer = setInterval(() => {
       if (!document.hidden) setIndex((i) => (i + 1) % count);
     }, AUTOPLAY_MS);
     return () => clearInterval(timer);
-  }, [count, paused]);
+  }, [count, paused, wishFor]);
   useEffect(() => {
     if (index >= count && count > 0) setIndex(0);
   }, [count, index]);
@@ -108,7 +120,7 @@ export default function TodayBirthdays() {
           <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">{t.none}</p>
         ) : count === 1 ? (
           <div className="animate-in fade-in zoom-in-95 duration-500">
-            <BirthdayCard person={people[0]} t={t} />
+            <BirthdayCard person={people[0]} t={t} onWish={setWishFor} wishLabel={wishLabel} />
           </div>
         ) : (
           <div
@@ -145,7 +157,7 @@ export default function TodayBirthdays() {
                     inert={i !== index ? "" : undefined}
                     className={`w-full shrink-0 transition-[opacity,transform] duration-700 ${i === index ? "scale-100 opacity-100" : "scale-95 opacity-40"}`}
                   >
-                    <BirthdayCard person={person} t={t} />
+                    <BirthdayCard person={person} t={t} onWish={setWishFor} wishLabel={wishLabel} />
                   </div>
                 ))}
               </div>
@@ -174,6 +186,7 @@ export default function TodayBirthdays() {
         )}
       </div>
       {count === 0 && <p className="mt-4 text-xs text-muted-foreground">{t.wishLine}</p>}
+      <WishDialog person={wishFor} lang={lang} open={Boolean(wishFor)} onOpenChange={(open) => { if (!open) setWishFor(null); }} />
     </section>
   );
 }

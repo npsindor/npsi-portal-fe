@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History } from "lucide-react";
+import { Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History, Cake } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -55,6 +55,8 @@ export default function AdminLayout() {
     { label: t("admin.notifications"), path: "/admin/notifications", icon: Bell },
     { label: t("contacts.title"), path: "/admin/contact-info", icon: Contact },
     { label: t("admin.feedback"), path: "/admin/feedback", icon: MessageSquare },
+    // Super admin only (not a sub-admin area): moderate the wishes sent from the home page birthday cards.
+    { label: lang === "hi" ? "जन्मदिन शुभकामनाएँ" : "Birthday Wishes", path: "/admin/birthday-wishes", icon: Cake },
     { label: t("admin.settings"), path: "/admin/settings", icon: Settings },
     // Super admin only: sub-admins see just their own areas, and the API refuses everyone else.
     { label: lang === "hi" ? "ऑडिट लॉग" : "Audit Log", path: "/admin/audit-log", icon: History },

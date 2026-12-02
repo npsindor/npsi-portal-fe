@@ -43,6 +43,7 @@ const TITLES = [
   ['/portal/notifications', 'Notifications', 'सूचनाएँ'],
   ['/portal/settings', 'Settings', 'सेटिंग्स'],
   ['/portal/feedback', 'Feedback', 'सुझाव'],
+  ['/portal/birthday-wishes', 'Birthday Wishes', 'जन्मदिन की शुभकामनाएँ'],
   ['/admin', 'Admin', 'एडमिन'],
   ['/admin/applications', 'Admin · Applications', 'एडमिन · आवेदन'],
   ['/admin/families', 'Admin · Families', 'एडमिन · परिवार'],
@@ -76,6 +77,7 @@ const TITLES = [
   ['/admin/blood-requests', 'Admin · Blood Requests', 'एडमिन · रक्त अनुरोध'],
   ['/admin/audit-log', 'Admin · Audit Log', 'एडमिन · ऑडिट लॉग'],
   ['/admin/family-members', 'Admin · Family Members', 'एडमिन · परिवार सदस्य'],
+  ['/admin/birthday-wishes', 'Admin · Birthday Wishes', 'एडमिन · जन्मदिन शुभकामनाएँ'],
   ['/admin/page-content', 'Admin · Page Content', 'एडमिन · पेज सामग्री'],
   ['/admin/settings', 'Admin · Settings', 'एडमिन · सेटिंग्स'],
 ];
