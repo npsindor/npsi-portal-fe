@@ -66,6 +66,9 @@ export const API = {
     mobileOtps: `${API_PREFIX}/auth/mobile-otps`,
     mobileOtpVerifications: `${API_PREFIX}/auth/mobile-otps/verifications`,
     mobileRegistrations: `${API_PREFIX}/auth/mobile-registrations`,
+    loginCodes: `${API_PREFIX}/auth/login-codes`,
+    loginCodeVerifications: `${API_PREFIX}/auth/login-codes/verifications`,
+    signups: `${API_PREFIX}/auth/signups`,
   },
   me: {
     family: `${API_PREFIX}/me/family`,

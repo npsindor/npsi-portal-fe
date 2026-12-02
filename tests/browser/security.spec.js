@@ -37,7 +37,7 @@ test('the session token is never kept where page scripts can read it', async ({ 
     'GET /auth/me': NOT_LOGGED_IN,
     'POST /auth/sessions': { user: MEMBER, accessToken: token },
   });
-  await page.goto('/login');
+  await page.goto('/login?method=password');
   await page.locator('input').first().fill('ram@example.com');
   await page.locator('input[type="password"]').fill('Secret123');
   await page.getByRole('button', { name: /log ?in|sign in/i }).last().click();

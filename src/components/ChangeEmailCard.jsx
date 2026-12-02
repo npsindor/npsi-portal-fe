@@ -107,10 +107,13 @@ export default function ChangeEmailCard({ user, onChanged }) {
             <Label htmlFor="new-email">{t.newEmail}</Label>
             <input id="new-email" type="email" autoComplete="email" required maxLength={254} className={field} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
+          {/* No password yet (an OTP-only account): the code sent to the new email is the proof. */}
+          {user?.hasPassword !== false && (
           <div>
             <Label htmlFor="email-change-password">{t.password}</Label>
             <PasswordInput id="email-change-password" autoComplete="current-password" required className="mt-1.5" value={form.currentPassword} onChange={(e) => setForm({ ...form, currentPassword: e.target.value })} />
           </div>
+          )}
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button type="submit" disabled={busy}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}{t.send}</Button>
             <Button type="button" variant="ghost" onClick={reset}>{t.cancel}</Button>

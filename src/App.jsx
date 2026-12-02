@@ -59,7 +59,6 @@ const AdminSiteVisibility = lazy(() => import('@/pages/AdminSiteVisibility'));
 const AdminRoles = lazy(() => import('@/pages/AdminRoles'));
 const AdminHomeHighlights = lazy(() => import('@/pages/AdminHomeHighlights'));
 const AdminCommunityServices = lazy(() => import('@/pages/AdminCommunityServices'));
-const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const MemberDashboard = lazy(() => import('@/pages/MemberDashboard'));
@@ -161,7 +160,8 @@ const AuthenticatedApp = () => {
       <Route path="/public-feedback" element={<CommunityPage kind="feedback" />} />
       {/* Auth routes */}
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
-      <Route path="/register-account" element={<GuestOnly><Register /></GuestOnly>} />
+      {/* One "Login or Sign up" screen (as on Flipkart): the old Create Account link opens it, keeping ?returnTo=. */}
+      <Route path="/register-account" element={<SignUpRedirect />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
@@ -253,6 +253,11 @@ function LoginRedirect() {
 // Login and sign-up are for visitors: someone already logged in goes on to where they were heading
 // (a safe ?returnTo=), else to their portal. Decided once, when the session check finishes, so a
 // login completing on this page keeps its own redirect.
+function SignUpRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/login${location.search}`} replace />;
+}
+
 function GuestOnly({ children }) {
   const { isAuthenticated, isLoadingAuth, user } = useAuth();
   const decision = useRef(null);

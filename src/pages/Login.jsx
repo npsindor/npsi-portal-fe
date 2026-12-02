@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, GraduationCap, Info, LogIn, Mail, MailCheck, Lock, Loader2, ShieldCheck, Smartphone } from "lucide-react";
 import { isFamilyOnlyPath, isStudentReturn, STUDENT_REGISTRATION_PATH, USE_FAMILY_LOGIN, USE_STUDENT_LOGIN } from "@/lib/student-flow";
 import AuthLayout from "@/components/AuthLayout";
+import CodeLogin from "@/components/CodeLogin";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import { useLang, useT } from "@/lib/i18n";
 import { fill, regCopy, translateError } from "@/lib/registration-copy";
@@ -48,6 +49,8 @@ export default function Login() {
   // The code went by SMS to the account's mobile (administrators with a verified mobile), not by email.
   const [codeBySms, setCodeBySms] = useState(false);
   const [password, setPassword] = useState("");
+  // "Login or Sign up" with a code is the main way in (as on Flipkart); the password login stays one tap away.
+  const [mode, setMode] = useState(() => (new URLSearchParams(window.location.search).get("method") === "password" ? "password" : "code"));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   useEffect(() => {
@@ -83,6 +86,12 @@ export default function Login() {
     else next = student && (returnTo === "/" || isFamilyOnlyPath(returnTo)) ? STUDENT_REGISTRATION_PATH : returnTo !== "/" ? returnTo : "/portal";
     window.location.href = next;
   };
+  // Login or Sign up: an existing account goes where its records say; a new account picks family or student
+  // registration next (/join), unless a page asked to come back.
+  const codeDone = (result, isNew) => {
+    if (!isNew) return goOn(result);
+    window.location.href = returnTo !== "/" ? returnTo : student ? STUDENT_REGISTRATION_PATH : "/join";
+  };
   const showError = (err) => {
     const message = err.message || "Invalid email/phone or password.";
     setOtherPortal(message === USE_FAMILY_LOGIN ? "FAMILY" : message === USE_STUDENT_LOGIN ? "STUDENT" : null);
@@ -113,7 +122,15 @@ export default function Login() {
     setLoading(true);
     setResent(false);
     try {
-      goOn(await base44.auth.loginViaEmailPassword(toLoginId(email), password, portal));
+      try {
+        goOn(await base44.auth.loginViaEmailPassword(toLoginId(email), password, portal));
+      } catch (first) {
+        // No portal tabs any more: an account of the other kind (family / student) simply logs in through its own.
+        const other = first.message === USE_STUDENT_LOGIN ? "STUDENT" : first.message === USE_FAMILY_LOGIN ? "FAMILY" : null;
+        if (!other) throw first;
+        setPortal(other);
+        goOn(await base44.auth.loginViaEmailPassword(toLoginId(email), password, other));
+      }
     } catch (err) {
       // Only an administrator or an unverified account gets the emailed-code step; other 403s are portal or status messages.
       if (codeSent(err)) {
@@ -167,52 +184,30 @@ export default function Login() {
 
   return (
     <AuthLayout
-      icon={student ? GraduationCap : LogIn}
-      title={PORTALS[portal][lang === "hi" ? "hi" : "en"]}
+      icon={LogIn}
+      title={mode === "code" ? (lang === "hi" ? "लॉगिन या साइन अप" : "Login or Sign up") : lang === "hi" ? "पासवर्ड से लॉगिन" : "Login with password"}
       subtitle={
-        student
+        mode === "code"
           ? lang === "hi"
-            ? "पंजीकृत विद्यार्थी यहाँ लॉगिन करें। नए विद्यार्थी खाता बनाकर ₹100 शुल्क के साथ विद्यार्थी पंजीकरण पूरा करें।"
-            : "Registered students sign in here. New students: create an account, then complete the student registration (₹100 fee)."
+            ? "जारी रखने के लिए अपना मोबाइल नंबर दर्ज करें। नया खाता भी यहीं बनता है।"
+            : "Enter your phone number to continue. New here? Your account is created right here."
           : lang === "hi"
-            ? "पंजीकृत परिवार सदस्य और प्रशासक यहाँ लॉगिन करें।"
-            : "Registered family members and administrators sign in here."
+            ? "परिवार सदस्य, विद्यार्थी और प्रशासक अपने पासवर्ड से लॉगिन करें।"
+            : "Family members, students and administrators sign in with their password."
       }
       footer={
-        <>
-          {t("auth.noAccount")}{" "}
-          <Link
-            to={(() => {
-              const after = returnTo !== "/" ? returnTo : student ? STUDENT_REGISTRATION_PATH : "/";
-              return "/register-account" + (after !== "/" ? "?returnTo=" + encodeURIComponent(after) : "");
-            })()}
-            className="text-primary font-medium hover:underline"
-          >
-            {t("auth.createOne")}
-          </Link>
-        </>
+        mode === "code" ? (
+          <button type="button" onClick={() => { setMode("password"); setError(""); }} className="font-medium text-primary hover:underline">
+            {lang === "hi" ? "पासवर्ड से लॉगिन करें (प्रशासक भी)" : "Login with password (administrators too)"}
+          </button>
+        ) : (
+          <button type="button" onClick={() => { setMode("code"); leaveCodeStep(); }} className="font-medium text-primary hover:underline">
+            {lang === "hi" ? "OTP से लॉगिन या साइन अप करें" : "Login or Sign up with OTP instead"}
+          </button>
+        )
       }
     >
-      {!needsCode && (
-        <div role="group" aria-label={lang === "hi" ? "लॉगिन प्रकार" : "Login type"} className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-          {Object.entries(PORTALS).map(([key, item]) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={portal === key}
-                onClick={() => choosePortal(key)}
-                className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition ${portal === key ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {item[lang === "hi" ? "hi" : "en"]}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
+      {mode === "code" ? <CodeLogin onDone={codeDone} /> : <>
       {error && (
         <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}
@@ -336,6 +331,7 @@ export default function Login() {
           </Button>
         </form>
       )}
+      </>}
       <Link
         to="/"
         className="mt-6 inline-flex w-full items-center justify-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-primary"

@@ -1,0 +1,255 @@
+import React, { useEffect, useState } from "react";
+import { Loader2, Mail, Phone, ShieldCheck, User } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useLang } from "@/lib/i18n";
+import { fill, regCopy, translateError } from "@/lib/registration-copy";
+import { sanitizeMobile } from "@/lib/utils";
+
+const COPY = {
+  en: {
+    phone: "Phone number",
+    email: "Email ID",
+    useEmail: "Use Email-ID",
+    usePhone: "Use phone number",
+    continue: "Continue",
+    terms: "By continuing, you agree to the Sangathan's rules and privacy terms.",
+    codeSentPhone: "Enter the code sent to +91 {mobile}.",
+    codeSentEmail: "If an account uses {email}, a sign-in code is on its way. New here? Continue with your mobile number.",
+    change: "Change",
+    newTitle: "Welcome! Create your account",
+    newSub: "+91 {mobile} is verified. Tell us your name to finish.",
+    fullName: "Full name",
+    create: "Create account",
+    creating: "Creating…",
+    badPhone: "Enter a valid 10-digit mobile number.",
+    badEmail: "Enter a valid email address.",
+    nameRequired: "Enter your full name.",
+  },
+  hi: {
+    phone: "मोबाइल नंबर",
+    email: "ईमेल आईडी",
+    useEmail: "ईमेल से जारी रखें",
+    usePhone: "मोबाइल नंबर से जारी रखें",
+    continue: "जारी रखें",
+    terms: "जारी रखकर आप संगठन के नियमों और गोपनीयता शर्तों से सहमत होते हैं।",
+    codeSentPhone: "+91 {mobile} पर भेजा गया कोड दर्ज करें।",
+    codeSentEmail: "यदि कोई खाता {email} का उपयोग करता है, तो साइन-इन कोड भेजा जा रहा है। नए हैं? अपने मोबाइल नंबर से जारी रखें।",
+    change: "बदलें",
+    newTitle: "स्वागत है! अपना खाता बनाएँ",
+    newSub: "+91 {mobile} सत्यापित हो गया। पूरा करने के लिए अपना नाम बताएँ।",
+    fullName: "पूरा नाम",
+    create: "खाता बनाएँ",
+    creating: "बनाया जा रहा है…",
+    badPhone: "मान्य 10 अंकों का मोबाइल नंबर दर्ज करें।",
+    badEmail: "मान्य ईमेल पता दर्ज करें।",
+    nameRequired: "अपना पूरा नाम दर्ज करें।",
+  },
+};
+const RESEND_WAIT = 30;
+
+// "Login or Sign up" on one screen, as on Flipkart: a phone number (or "Use Email-ID"), then the code. An existing
+// account is logged in by the code; a new number gives its name and the account is created. onDone(result, isNew).
+export default function CodeLogin({ onDone }) {
+  const { lang } = useLang();
+  const t = COPY[lang] || COPY.en;
+  const rt = regCopy[lang];
+  const [byEmail, setByEmail] = useState(false);
+  const [mobile, setMobile] = useState("");
+  const [email, setEmail] = useState("");
+  const [step, setStep] = useState("id"); // id → code → name (new number only)
+  const [code, setCode] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
+  const [wait, setWait] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const timer = setTimeout(() => setWait((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  const digits = sanitizeMobile(mobile);
+  const target = byEmail ? { email: email.trim().toLowerCase() } : { mobile: digits };
+  const fail = (err) => setError(translateError(err.message, lang));
+
+  const sendCode = async (e) => {
+    e?.preventDefault();
+    setError("");
+    if (!byEmail && !/^[6-9]\d{9}$/.test(digits)) return setError(t.badPhone);
+    if (byEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t.badEmail);
+    setBusy(true);
+    try {
+      await base44.auth.requestLoginCode(target);
+      setCode("");
+      setStep("code");
+      setWait(RESEND_WAIT);
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const checkCode = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const result = await base44.auth.verifyLoginCode({ ...target, code });
+      if (result?.status === "NEW_ACCOUNT") {
+        setVerificationToken(result.verificationToken);
+        setStep("name");
+      } else onDone(result, false);
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createAccount = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!fullName.trim()) return setError(t.nameRequired);
+    setBusy(true);
+    try {
+      onDone(await base44.auth.signUp({ mobile: digits, verificationToken, fullName: fullName.trim() }), true);
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restart = () => {
+    setStep("id");
+    setCode("");
+    setError("");
+    setWait(0);
+  };
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <div role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          {error}
+        </div>
+      )}
+
+      {step === "id" && (
+        <form onSubmit={sendCode} className="space-y-4" noValidate>
+          {byEmail ? (
+            <div className="space-y-2">
+              <Label htmlFor="code-login-email">{t.email}</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input id="code-login-email" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="code-login-phone">{t.phone}</Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">+91</span>
+                <Input
+                  id="code-login-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  autoFocus
+                  maxLength={16}
+                  placeholder="98765 43210"
+                  value={mobile}
+                  // "+91 98765 43210", "098765 43210" or a pasted number all become the 10 digits.
+                  onChange={(e) => setMobile(sanitizeMobile(e.target.value))}
+                  className="h-12 pl-12 text-base tracking-wide"
+                />
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              className="text-sm font-medium text-primary hover:underline"
+              onClick={() => {
+                setByEmail((value) => !value);
+                setError("");
+              }}
+            >
+              {byEmail ? t.usePhone : t.useEmail}
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">{t.terms}</p>
+          <Button type="submit" className="h-12 w-full font-medium" disabled={busy}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <span>{t.continue}</span>
+          </Button>
+        </form>
+      )}
+
+      {step === "code" && (
+        <form onSubmit={checkCode} className="space-y-4">
+          <p role="status" className="flex gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100">
+            {byEmail ? <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+            <span>{byEmail ? fill(t.codeSentEmail, { email: email.trim() }) : fill(t.codeSentPhone, { mobile: digits })}</span>
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="code-login-code">{rt.enterCode}</Label>
+            <div className="relative">
+              <ShieldCheck className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                id="code-login-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={6}
+                placeholder="••••••"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                className="h-12 pl-10 text-lg tracking-[0.5em]"
+                required
+              />
+            </div>
+          </div>
+          <Button type="submit" className="h-12 w-full font-medium" disabled={busy || code.length !== 6}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <span>{busy ? rt.verifying : rt.verify}</span>
+          </Button>
+          <div className="flex flex-wrap justify-between gap-2 text-sm">
+            <button type="button" className="text-primary hover:underline disabled:text-muted-foreground disabled:no-underline" disabled={wait > 0 || busy} onClick={sendCode}>
+              {wait > 0 ? fill(rt.resendIn, { s: wait }) : rt.resend}
+            </button>
+            <button type="button" className="text-muted-foreground hover:text-primary" onClick={restart}>
+              {t.change}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === "name" && (
+        <form onSubmit={createAccount} className="space-y-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-foreground">{t.newTitle}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{fill(t.newSub, { mobile: digits })}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="code-login-name">{t.fullName}</Label>
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input id="code-login-name" autoComplete="name" autoFocus maxLength={255} value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-12 pl-10" />
+            </div>
+          </div>
+          <Button type="submit" className="h-12 w-full font-medium" disabled={busy}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <span>{busy ? t.creating : t.create}</span>
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

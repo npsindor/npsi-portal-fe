@@ -193,6 +193,8 @@ export default function Settings() {
             <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{pwdError}</div>
           )}
           <form onSubmit={submitPasswordChange} className="space-y-4">
+            {/* An account created with an OTP only has no password yet: its first one needs no current password. */}
+            {user?.hasPassword !== false && (
             <div className="space-y-2">
               <Label htmlFor="currentPassword">{t("settings.currentPassword")}</Label>
               <PasswordInput
@@ -204,6 +206,7 @@ export default function Settings() {
                 onChange={(e) => setPwdForm((f) => ({ ...f, currentPassword: e.target.value }))}
               />
             </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="newPassword">{t("auth.newPassword")}</Label>
               <PasswordInput
