@@ -7,7 +7,7 @@ const SETTINGS = {
   emailEnabled: true, smsEnabled: true, sendHour: 8,
   emailSubject: '🎂 जन्मदिन की हार्दिक शुभकामनाएँ, {name} जी!', emailBody: 'प्रिय {name} जी,\n\nशुभकामनाएँ!', smsText: 'Happy Birthday {name}!',
   defaults: { emailSubject: 'Default subject {name}', emailBody: 'Default body {name}', smsText: 'Default sms {name}' },
-  placeholders: ['{name}', '{firstName}', '{sangathan}'], emailConfigured: true, smsChannel: null, automatic: true, logoUrl: 'https://npsindore.org/icon-512.png',
+  placeholders: ['{name}', '{firstName}', '{sangathan}'], emailConfigured: true, smsChannel: null, automatic: true, logoUrl: 'https://npsindore.org/assets/logo-BlIkw541.png',
 };
 const DAY = {
   date: '2026-12-02', sendHour: 8,
@@ -18,7 +18,7 @@ const DAY = {
       emailStatus: { status: 'WAITING', detail: null }, smsStatus: { status: 'WAITING', detail: null } },
   ],
 };
-const preview = (body) => ({ subject: body.emailSubject.replace('{name}', body.name), html: `<img src="https://npsindore.org/icon-512.png"><p>${body.emailBody.replace('{name}', body.name)}</p>`, text: '', sms: body.smsText.replace('{name}', body.name) });
+const preview = (body) => ({ subject: body.emailSubject.replace('{name}', body.name), html: `<img src="https://npsindore.org/assets/logo-BlIkw541.png"><p>${body.emailBody.replace('{name}', body.name)}</p>`, text: '', sms: body.smsText.replace('{name}', body.name) });
 
 test('super admin edits the texts with a live preview, saves, sends a test and sends today\'s now', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
