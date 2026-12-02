@@ -28,17 +28,20 @@ describe('API endpoints', () => {
       mobileOtpVerifications: '/api/v1/auth/mobile-otps/verifications',
       mobileRegistrations: '/api/v1/auth/mobile-registrations',
     });
-    const { registration, ...me } = API.me;
+    const { registration, familyInvitation, ...me } = API.me;
     assert.deepEqual(me, {
       family: '/api/v1/me/family',
       feedback: '/api/v1/me/feedback',
       eventRegistrations: '/api/v1/me/event-registrations',
       transferRequests: '/api/v1/me/transfer-requests',
+      familyInvitations: '/api/v1/me/family-invitations',
+      homeVisibility: '/api/v1/me/home-visibility',
       registrations: '/api/v1/me/registrations',
       paymentScreenshots: '/api/v1/me/payment-screenshots',
       profileCompletion: '/api/v1/me/profile-completion',
     });
     assert.equal(registration('a/b'), '/api/v1/me/registrations/a%2Fb');
+    assert.equal(familyInvitation('m/1'), '/api/v1/me/family-invitations/m%2F1');
     assert.equal(API.registrationPaymentReview('t1'), '/api/v1/registration-payments/t1/review');
     assert.equal(API.addressOption('x'), '/api/v1/address-options/x');
     assert.equal(API.uploads, '/api/v1/uploads');
@@ -49,6 +52,7 @@ describe('API endpoints', () => {
   test('lookups encode their parameters', () => {
     assert.equal(API.familyVerification('NPSI-FAM-000001'), '/api/v1/family-verifications/NPSI-FAM-000001');
     assert.equal(API.familyVerification('a/b'), '/api/v1/family-verifications/a%2Fb');
+    assert.equal(API.cardVerification('t/1'), '/api/v1/card-verifications/t%2F1');
     assert.equal(API.applicationStatus('NPSI-APP-2026-000001', '+91 98765'), '/api/v1/application-status?applicationId=NPSI-APP-2026-000001&mobile=%2B91%2098765');
     assert.equal(API.mobileAvailability('98765 43210'), '/api/v1/mobile-availability?mobile=98765%2043210');
     assert.equal(API.emailAvailability('a+b@x.com'), '/api/v1/email-availability?email=a%2Bb%40x.com');

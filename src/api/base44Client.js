@@ -373,11 +373,17 @@ export const base44 = {
     eventRegistrations: () => request(API.me.eventRegistrations),
     // Transfer requests this member filed that an admin hasn't decided yet.
     transferRequests: () => request(API.me.transferRequests),
+    // Families that added this account's verified mobile / email to a member: joining needs the account's own yes.
+    familyInvitations: () => request(API.me.familyInvitations),
+    acceptFamilyInvitation: (memberId) => request(`${API.me.familyInvitation(memberId)}/acceptance`, { method: 'POST' }),
+    declineFamilyInvitation: (memberId) => request(API.me.familyInvitation(memberId), { method: 'DELETE' }),
+    // The head shows or hides the family on the home page (family heads, birthday wishes).
+    setHomeVisibility: (showOnHome) => request(API.me.homeVisibility, { method: 'PUT', body: JSON.stringify({ showOnHome }) }),
   },
   verifyFamily: (familyId) => request(API.familyVerification(familyId)),
+  // The membership card's QR code: a random token, checked publicly.
+  verifyCard: (token) => request(API.cardVerification(token)),
   trackApplication: (applicationId, mobile) =>
     request(API.applicationStatus(applicationId, mobile)),
-  checkMobileTaken: (mobile) => request(API.mobileAvailability(mobile)),
-  checkEmailTaken: (email) => request(API.emailAvailability(email)),
   stats: () => request(API.stats),
 };

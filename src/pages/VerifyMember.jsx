@@ -1,22 +1,31 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { ShieldCheck, Users, Calendar, XCircle, Loader2 } from "lucide-react";
 import PublicNav from "@/components/PublicNav";
 import { base44 } from "@/api/base44Client";
+import { loginPathFor } from "@/lib/login-routes";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function VerifyMember() {
   const { familyId } = useParams();
+  const location = useLocation();
+  const { user, isLoadingAuth } = useAuth();
+  // New cards carry a random token (public check). A card with the sequential family id needs a login: a logged-out
+  // visitor goes straight to the login page, and the lookup is never called anonymously.
+  const byFamilyId = /^NPSI-FAM-/i.test(familyId || "");
+  const mustLogIn = byFamilyId && !isLoadingAuth && !user;
   const [family, setFamily] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    if (byFamilyId && (isLoadingAuth || !user)) return undefined;
     let cancelled = false;
     (async () => {
       setLoading(true);
       setNotFound(false);
       try {
-        const { family: found } = await base44.verifyFamily(familyId);
+        const { family: found } = byFamilyId ? await base44.verifyFamily(familyId) : await base44.verifyCard(familyId);
         if (cancelled) return;
         setFamily(found);
       } catch {
@@ -26,7 +35,9 @@ export default function VerifyMember() {
       }
     })();
     return () => { cancelled = true; };
-  }, [familyId]);
+  }, [familyId, byFamilyId, isLoadingAuth, user]);
+
+  if (mustLogIn) return <Navigate to={loginPathFor(location)} replace />;
 
   return (
     <div className="min-h-screen bg-background">
@@ -38,7 +49,7 @@ export default function VerifyMember() {
             <Loader2 className="h-8 w-8 animate-spin text-maroon" />
             <p className="text-sm text-muted-foreground">Verifying membership…</p>
           </div>
-        ) : notFound ? (
+        ) : notFound || !family ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-16 text-center">
             <XCircle className="h-10 w-10 text-red-500" />
             <h2 className="font-display text-xl font-semibold text-red-700">Invalid or Unknown Membership</h2>

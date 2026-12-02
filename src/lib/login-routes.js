@@ -3,7 +3,6 @@
 export const LOGIN_ONLY_PREFIXES = [
   '/portal',
   '/admin',
-  '/verify',
   '/sagun/workspace',
   '/community-services/become-donor',
   '/community-services/request-blood',

@@ -72,6 +72,9 @@ export const API = {
     feedback: `${API_PREFIX}/me/feedback`,
     eventRegistrations: `${API_PREFIX}/me/event-registrations`,
     transferRequests: `${API_PREFIX}/me/transfer-requests`,
+    familyInvitations: `${API_PREFIX}/me/family-invitations`,
+    homeVisibility: `${API_PREFIX}/me/home-visibility`,
+    familyInvitation: (memberId) => `${API_PREFIX}/me/family-invitations/${encodeURIComponent(memberId)}`,
     registrations: `${API_PREFIX}/me/registrations`,
     registration: (id) => `${API_PREFIX}/me/registrations/${encodeURIComponent(id)}`,
     paymentScreenshots: `${API_PREFIX}/me/payment-screenshots`,
@@ -101,6 +104,7 @@ export const API = {
   seniorDisciplineCommitteeAll: `${API_PREFIX}/senior-discipline-committee/all`,
   seniorDisciplineCommitteeMember: (id) => `${API_PREFIX}/senior-discipline-committee/${encodeURIComponent(id)}`,
   familyVerification: (familyId) => `${API_PREFIX}/family-verifications/${encodeURIComponent(familyId)}`,
+  cardVerification: (token) => `${API_PREFIX}/card-verifications/${encodeURIComponent(token)}`,
   applicationStatus: (applicationId, mobile) =>
     `${API_PREFIX}/application-status?applicationId=${encodeURIComponent(applicationId)}&mobile=${encodeURIComponent(mobile)}`,
   mobileAvailability: (mobile) => `${API_PREFIX}/mobile-availability?mobile=${encodeURIComponent(mobile)}`,
