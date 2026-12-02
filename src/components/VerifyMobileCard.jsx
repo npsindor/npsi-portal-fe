@@ -15,6 +15,9 @@ const COPY = {
     start: "Verify mobile",
     verified: "Mobile number verified",
     stillEmail: "The code came by email, which doesn't prove the mobile number. Please try again once the code can be sent to the mobile.",
+    optionalTitle: "Verify your mobile number (optional)",
+    optionalText: "You signed up with your email, so this is optional. A verified mobile lets you log in with it too and get messages by SMS / WhatsApp.",
+    later: "Not now",
   },
   hi: {
     title: "अपना मोबाइल नंबर सत्यापित करें",
@@ -22,12 +25,18 @@ const COPY = {
     start: "मोबाइल सत्यापित करें",
     verified: "मोबाइल नंबर सत्यापित हो गया",
     stillEmail: "कोड ईमेल से आया, जिससे मोबाइल नंबर सत्यापित नहीं होता। कोड मोबाइल पर भेजा जा सके तब फिर से प्रयास करें।",
+    optionalTitle: "अपना मोबाइल नंबर सत्यापित करें (वैकल्पिक)",
+    optionalText: "आपने ईमेल से साइन अप किया है, इसलिए यह वैकल्पिक है। सत्यापित मोबाइल से आप उससे भी लॉगिन कर सकेंगे और SMS / WhatsApp पर सूचनाएँ पा सकेंगे।",
+    later: "अभी नहीं",
   },
 };
 
 // Settings → "Verify your mobile number": shown while the account's mobile isn't proven (e.g. the account was made while
 // the code could only go by email). The profile-completion step "Mobile verified" links here (#mobile).
-export default function VerifyMobileCard({ user, onVerified }) {
+// An account that signed up with its email doesn't need it: the card says "optional", and with `dismissible`
+// (dashboard, registration) "Not now" hides it in this browser; Settings always keeps it.
+const LATER_KEY = "npsi_verify_mobile_later";
+export default function VerifyMobileCard({ user, onVerified, dismissible = false }) {
   const { lang } = useLang();
   const t = COPY[lang] || COPY.en;
   const { toast } = useToast();
@@ -35,12 +44,28 @@ export default function VerifyMobileCard({ user, onVerified }) {
   const ref = useRef(null);
   const [open, setOpen] = useState(hash === "#mobile");
   const [error, setError] = useState("");
+  const optional = Boolean(user?.email);
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return dismissible && optional && localStorage.getItem(LATER_KEY) === user?.id;
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (hash === "#mobile") ref.current?.scrollIntoView({ block: "center" });
   }, [hash]);
 
-  if (!user || user.phoneVerified !== false) return null;
+  if (!user || user.phoneVerified !== false || hidden) return null;
+  const later = () => {
+    try {
+      localStorage.setItem(LATER_KEY, user.id);
+    } catch {
+      /* private mode: hidden for this visit only */
+    }
+    setHidden(true);
+  };
 
   const verified = async ({ mobile, verificationToken }) => {
     setError("");
@@ -56,12 +81,12 @@ export default function VerifyMobileCard({ user, onVerified }) {
   };
 
   return (
-    <section id="mobile" ref={ref} aria-labelledby="verify-mobile-title" className="rounded-2xl border border-amber-300 bg-amber-50/60 p-5 dark:border-amber-700 dark:bg-amber-950/30">
+    <section id="mobile" ref={ref} aria-labelledby="verify-mobile-title" className={`rounded-2xl border p-5 ${optional ? "border-border bg-card" : "border-amber-300 bg-amber-50/60 dark:border-amber-700 dark:bg-amber-950/30"}`}>
       <div className="flex items-start gap-3">
         <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-maroon" aria-hidden="true" />
         <div className="flex-1">
-          <h2 id="verify-mobile-title" className="text-sm font-semibold text-foreground">{t.title}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t.text}</p>
+          <h2 id="verify-mobile-title" className="text-sm font-semibold text-foreground">{optional ? t.optionalTitle : t.title}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{optional ? t.optionalText : t.text}</p>
         </div>
       </div>
       {error && (
@@ -74,10 +99,17 @@ export default function VerifyMobileCard({ user, onVerified }) {
           <MobileOtpForm initialMobile={user.phone || ""} autoFocus={false} onVerified={verified} />
         </div>
       ) : (
-        <Button type="button" className="mt-4" onClick={() => setOpen(true)}>
-          <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />
-          {t.start}
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button type="button" variant={optional ? "outline" : "default"} onClick={() => setOpen(true)}>
+            <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />
+            {t.start}
+          </Button>
+          {dismissible && optional && (
+            <Button type="button" variant="ghost" onClick={later}>
+              {t.later}
+            </Button>
+          )}
+        </div>
       )}
     </section>
   );

@@ -533,7 +533,7 @@ export default function PortalRegistration() {
         <p className="text-sm text-muted-foreground">{t.regSub}</p>
       </div>
       {state.data?.completion && <ProfileCompletionCard completion={state.data.completion} compact />}
-      <VerifyMobileCard user={user} onVerified={checkUserAuth} />
+      <VerifyMobileCard user={user} onVerified={checkUserAuth} dismissible />
       {state.loading && <p role="status">{t.loading}</p>}
       {state.error && (
         <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
