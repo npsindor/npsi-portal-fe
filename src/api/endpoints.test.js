@@ -35,6 +35,7 @@ describe('API endpoints', () => {
       eventRegistrations: '/api/v1/me/event-registrations',
       transferRequests: '/api/v1/me/transfer-requests',
       familyInvitations: '/api/v1/me/family-invitations',
+      homeVisibility: '/api/v1/me/home-visibility',
       registrations: '/api/v1/me/registrations',
       paymentScreenshots: '/api/v1/me/payment-screenshots',
       profileCompletion: '/api/v1/me/profile-completion',

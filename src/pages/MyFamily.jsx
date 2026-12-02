@@ -101,6 +101,8 @@ const L = {
     addedDesc: "added. The Sangathan will approve the new member shortly.",
     addedActive: "added to your family. Members aged 18+ (21+ for men) can be shown in Shagun Bandhan by ticking the box on their card.",
     pendingNote: "Waiting for admin approval. Until then this member can't be registered for events or Shagun Bandhan.",
+    showOnHome: "Show my family on the home page (family heads and today's birthday wishes)",
+    showOnHomeSaved: "Home page setting saved",
     linkPendingNote: "This member's mobile number or email is someone else's account (or not registered yet). Their login joins your family only after they accept in their own portal.",
     addedLinkPending: "added. Their mobile number or email will link their login to your family once they accept in their own portal.",
     transferPending: "Transfer request pending",
@@ -178,6 +180,8 @@ const L = {
     addedDesc: "जोड़ा गया। संगठन जल्द ही नए सदस्य को स्वीकृति देगा।",
     addedActive: "परिवार में जोड़ा गया। 18+ (पुरुष 21+) सदस्यों को उनके कार्ड पर टिक करके शगुन बंधन में दिखाया जा सकता है।",
     pendingNote: "प्रशासक की स्वीकृति की प्रतीक्षा है। तब तक यह सदस्य कार्यक्रम या शगुन बंधन में पंजीकृत नहीं हो सकता।",
+    showOnHome: "मेरे परिवार को होम पेज पर दिखाएँ (परिवार प्रमुख और आज के जन्मदिन की शुभकामनाएँ)",
+    showOnHomeSaved: "होम पेज की सेटिंग सहेजी गई",
     linkPendingNote: "इस सदस्य का मोबाइल नंबर या ईमेल किसी और के खाते का है (या अभी पंजीकृत नहीं है)। उनका लॉगिन आपके परिवार से तभी जुड़ेगा जब वे अपने पोर्टल में स्वीकार करेंगे।",
     addedLinkPending: "जोड़ा गया। जब वे अपने पोर्टल में स्वीकार करेंगे, तब उनका मोबाइल नंबर या ईमेल उनके लॉगिन को आपके परिवार से जोड़ देगा।",
     transferPending: "ट्रांसफर अनुरोध लंबित है",
@@ -244,6 +248,20 @@ export default function MyFamily() {
   const genderLabel = (g) => (g && genderLabels[g] ? genderLabels[g][lang] : g) || "";
 
   const [role, setRole] = useState({ manage: true, myMemberId: null });
+  const [homeBusy, setHomeBusy] = useState(false);
+  // The head decides whether the family appears on the home page; on by default.
+  const saveHomeVisibility = async (showOnHome) => {
+    setHomeBusy(true);
+    try {
+      const saved = await base44.me.setHomeVisibility(showOnHome);
+      setFamily((current) => (current ? { ...current, showOnHome: saved?.showOnHome ?? showOnHome } : current));
+      toast({ title: t.showOnHomeSaved });
+    } catch (err) {
+      toast({ title: t.failUpdate, description: translateError(err.message, lang), variant: "destructive" });
+    } finally {
+      setHomeBusy(false);
+    }
+  };
   const load = async () => {
     try {
       const { family: mine, members: mems, canManageMembers, myMemberId } = await resolveMyFamily(user);
@@ -434,6 +452,18 @@ export default function MyFamily() {
           </div>
           <h1 className="mt-1.5 font-display text-3xl font-semibold tracking-tight text-maroon">{t.title}</h1>
           {family && <p className="mt-1 text-sm text-muted-foreground">{family.familyName} · {family.familyId}</p>}
+          {family && role.manage && (
+            <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-maroon"
+                checked={family.showOnHome !== false}
+                disabled={homeBusy}
+                onChange={(e) => saveHomeVisibility(e.target.checked)}
+              />
+              <span>{t.showOnHome}</span>
+            </label>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {/* Members are added to an approved family only (a Student account has none; the server refuses it too). */}

@@ -377,6 +377,8 @@ export const base44 = {
     familyInvitations: () => request(API.me.familyInvitations),
     acceptFamilyInvitation: (memberId) => request(`${API.me.familyInvitation(memberId)}/acceptance`, { method: 'POST' }),
     declineFamilyInvitation: (memberId) => request(API.me.familyInvitation(memberId), { method: 'DELETE' }),
+    // The head shows or hides the family on the home page (family heads, birthday wishes).
+    setHomeVisibility: (showOnHome) => request(API.me.homeVisibility, { method: 'PUT', body: JSON.stringify({ showOnHome }) }),
   },
   verifyFamily: (familyId) => request(API.familyVerification(familyId)),
   // The membership card's QR code: a random token, checked publicly.
