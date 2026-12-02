@@ -42,3 +42,33 @@ test('admin tables load every row in pages of 500', async ({ page }) => {
   expect(list.query).toContain('limit=500');
   expect(list.query).toContain('offset=0');
 });
+
+test('Registrations show mobile, email and village (native place for older ones), searchable and exported', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const older = { ...application, id: 'app-2', applicationId: 'NPSI-APP-2026-000042', familyHeadName: 'Mohan Mukati', familyName: 'Mukati', mobile: '9876500002', email: null, nativePlace: 'Kasrawad' };
+  await mockApi(page, { 'GET /auth/me': ADMIN, 'GET /applications': [{ ...application, village: 'Borawan' }, older] });
+  await page.goto('/admin/applications');
+  const header = page.locator('thead');
+  for (const name of ['Mobile', 'Email', 'Village']) await expect(header).toContainText(name);
+  const ram = page.getByRole('row', { name: /Ram Patidar/ });
+  await expect(ram).toContainText('9876500001');
+  await expect(ram).toContainText('ram@example.com');
+  await expect(ram).toContainText('Borawan');
+  await expect(ram.getByRole('link', { name: '9876500001' })).toHaveAttribute('href', 'tel:9876500001');
+  const mohan = page.getByRole('row', { name: /Mohan Mukati/ });
+  await expect(mohan).toContainText('Kasrawad');
+  await expect(mohan).toContainText('—');
+  // Search by village, email and mobile.
+  const search = page.getByPlaceholder(/Search by Application ID/);
+  await search.fill('kasrawad');
+  await expect(page.getByRole('row', { name: /Ram Patidar/ })).toHaveCount(0);
+  await expect(mohan).toBeVisible();
+  await search.fill('ram@example');
+  await expect(page.getByRole('row', { name: /Mohan Mukati/ })).toHaveCount(0);
+  await search.fill('');
+  await page.getByRole('button', { name: /Export/ }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /CSV/ }).click()]);
+  const csv = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+  for (const text of ['Mobile', 'Email', 'Village', '9876500002', 'ram@example.com', 'Borawan', 'Kasrawad']) expect(csv).toContain(text);
+});
