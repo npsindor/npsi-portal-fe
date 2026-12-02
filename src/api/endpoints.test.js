@@ -51,6 +51,7 @@ describe('API endpoints', () => {
   test('lookups encode their parameters', () => {
     assert.equal(API.familyVerification('NPSI-FAM-000001'), '/api/v1/family-verifications/NPSI-FAM-000001');
     assert.equal(API.familyVerification('a/b'), '/api/v1/family-verifications/a%2Fb');
+    assert.equal(API.cardVerification('t/1'), '/api/v1/card-verifications/t%2F1');
     assert.equal(API.applicationStatus('NPSI-APP-2026-000001', '+91 98765'), '/api/v1/application-status?applicationId=NPSI-APP-2026-000001&mobile=%2B91%2098765');
     assert.equal(API.mobileAvailability('98765 43210'), '/api/v1/mobile-availability?mobile=98765%2043210');
     assert.equal(API.emailAvailability('a+b@x.com'), '/api/v1/email-availability?email=a%2Bb%40x.com');

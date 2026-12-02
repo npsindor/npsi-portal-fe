@@ -230,7 +230,7 @@ export default function MemberDashboard() {
                   title="Tap to enlarge"
                 >
                   <QRCodeSVG
-                    value={`${window.location.origin}/verify/${family.familyId}`}
+                    value={`${window.location.origin}/verify/${family.verifyToken || family.familyId}`}
                     size={216}
                     bgColor="#F7F0E3"
                     fgColor="#5A1A2A"
@@ -255,7 +255,7 @@ export default function MemberDashboard() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4" onClick={() => setShowQrZoom(false)}>
           <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <QRCodeSVG
-              value={`${window.location.origin}/verify/${family.familyId}`}
+              value={`${window.location.origin}/verify/${family.verifyToken || family.familyId}`}
               size={380}
               bgColor="#FFFFFF"
               fgColor="#000000"

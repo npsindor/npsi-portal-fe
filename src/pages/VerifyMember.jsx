@@ -16,7 +16,8 @@ export default function VerifyMember() {
       setLoading(true);
       setNotFound(false);
       try {
-        const { family: found } = await base44.verifyFamily(familyId);
+        // New cards carry a random token; cards printed before December 2026 carry the family id (members only).
+        const { family: found } = /^NPSI-FAM-/i.test(familyId) ? await base44.verifyFamily(familyId) : await base44.verifyCard(familyId);
         if (cancelled) return;
         setFamily(found);
       } catch {

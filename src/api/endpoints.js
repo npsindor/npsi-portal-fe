@@ -103,6 +103,7 @@ export const API = {
   seniorDisciplineCommitteeAll: `${API_PREFIX}/senior-discipline-committee/all`,
   seniorDisciplineCommitteeMember: (id) => `${API_PREFIX}/senior-discipline-committee/${encodeURIComponent(id)}`,
   familyVerification: (familyId) => `${API_PREFIX}/family-verifications/${encodeURIComponent(familyId)}`,
+  cardVerification: (token) => `${API_PREFIX}/card-verifications/${encodeURIComponent(token)}`,
   applicationStatus: (applicationId, mobile) =>
     `${API_PREFIX}/application-status?applicationId=${encodeURIComponent(applicationId)}&mobile=${encodeURIComponent(mobile)}`,
   mobileAvailability: (mobile) => `${API_PREFIX}/mobile-availability?mobile=${encodeURIComponent(mobile)}`,

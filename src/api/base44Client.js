@@ -379,6 +379,8 @@ export const base44 = {
     declineFamilyInvitation: (memberId) => request(API.me.familyInvitation(memberId), { method: 'DELETE' }),
   },
   verifyFamily: (familyId) => request(API.familyVerification(familyId)),
+  // The membership card's QR code: a random token, checked publicly.
+  verifyCard: (token) => request(API.cardVerification(token)),
   trackApplication: (applicationId, mobile) =>
     request(API.applicationStatus(applicationId, mobile)),
   checkMobileTaken: (mobile) => request(API.mobileAvailability(mobile)),
