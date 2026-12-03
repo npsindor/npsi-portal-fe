@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Eye, X, Plus, Pencil, Trash2, Loader2, KeyRound } from "lucide-react";
-import StatusBadge from "@/components/StatusBadge";
+import StatusBadge, { statusLabel } from "@/components/StatusBadge";
+import { StatusFilter, VillageFilter, matchesVillage } from "@/components/admin/TableFilters";
 import MemberDetails from "@/components/admin/MemberDetails";
 import { base44 } from "@/api/base44Client";
 import SearchBox from "@/components/admin/SearchBox";
@@ -17,6 +18,7 @@ import DateRangeFilter from "@/components/admin/DateRangeFilter";
 import { titleCase } from "@/lib/text-case";
 
 const STATUSES = ["PENDING", "ACTIVE", "SUSPENDED", "DEACTIVATED"];
+const villageOf = (f) => f.village || f.nativePlace || "";
 
 const EMPTY = {
   familyId: "", familyName: "", headName: "", status: "ACTIVE",
@@ -173,6 +175,8 @@ export default function AdminFamilies() {
   const t = L[lang];
   const { toast } = useToast();
   const [families, setFamilies] = useState([]);
+  const [villageFilter, setVillageFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [togglingId, setTogglingId] = useState(null);
   // Home page "NPS Family Heads" carousel and birthday wishes: shown only for the families switched on here.
   const toggleWebsite = async (family, on) => {
@@ -321,7 +325,11 @@ export default function AdminFamilies() {
     }
   };
 
-  const { search, setSearch, suggestions, page, setPage, totalPages, totalItems, startIndex, pageSize, pageItems, filtered, dateFrom, setDateFrom, dateTo, setDateTo } = useTableControls(families, {
+  const narrowedFamilies = useMemo(
+    () => families.filter((f) => matchesVillage(villageFilter, villageOf(f)) && (!statusFilter || f.status === statusFilter)),
+    [families, villageFilter, statusFilter],
+  );
+  const { search, setSearch, suggestions, page, setPage, totalPages, totalItems, startIndex, pageSize, pageItems, filtered, dateFrom, setDateFrom, dateTo, setDateTo } = useTableControls(narrowedFamilies, {
     searchFields: ["familyId", "familyName", "headName", "applicationId", "village", "nativePlace", "contactNumber", "email"],
     dateField: "registrationDate",
   });
@@ -357,6 +365,8 @@ export default function AdminFamilies() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-[220px] flex-1"><SearchBox value={search} onChange={setSearch} suggestions={suggestions} placeholder={t.searchPh} /></div>
+        <VillageFilter rows={families} getVillage={villageOf} value={villageFilter} onChange={(v) => { setVillageFilter(v); setPage(1); }} />
+        <StatusFilter statuses={STATUSES} value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} label={(v) => statusLabel(v, lang)} />
         <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
       </div>
 

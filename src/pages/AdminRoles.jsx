@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
-import { ADMIN_AREAS, areaLabel } from '@/lib/admin-access';
+import { ADMIN_AREAS, areaLabel, isContentArea } from '@/lib/admin-access';
 import { useLang } from '@/lib/i18n';
 import { translateError } from '@/lib/registration-copy';
 import { useVillageOptions } from '@/lib/villages';
@@ -13,7 +13,7 @@ import { useVillageOptions } from '@/lib/villages';
 const COPY = {
   en: {
     title: 'Assign roles (sub-admins)',
-    sub: 'Give a registered family member part of the admin work: approving family or student registrations, registration payments, or new family members, only for the villages you choose. They open it from “Admin panel” in their member portal. Creating, editing and deleting records stays with you (super admin).',
+    sub: 'Give a registered family member part of the admin work: approving family or student registrations, registration payments, or new family members, only for the villages you choose; or looking after a website page (ads & home page slider, page content, news, Community Services). They open it from “Admin panel” in their member portal. Creating, editing and deleting records stays with you (super admin).',
     give: 'Give admin access',
     none: 'No sub-admins yet. Use “Give admin access” to add one.',
     cols: ['Member', 'Family', 'Admin work', 'Villages', 'Status', 'Given by', ''],
@@ -52,7 +52,7 @@ const COPY = {
   },
   hi: {
     title: 'रोल असाइन करें (उप-एडमिन)',
-    sub: 'किसी पंजीकृत परिवार सदस्य को एडमिन का कुछ काम दें: परिवार या विद्यार्थी पंजीकरण, पंजीकरण भुगतान, या नए परिवार सदस्यों की स्वीकृति, केवल आपके चुने गाँवों के लिए। वे इसे अपने सदस्य पोर्टल में “एडमिन पैनल” से खोलेंगे। रिकॉर्ड बनाना, बदलना और हटाना आपके (सुपर एडमिन) पास ही रहेगा।',
+    sub: 'किसी पंजीकृत परिवार सदस्य को एडमिन का कुछ काम दें: परिवार या विद्यार्थी पंजीकरण, पंजीकरण भुगतान, या नए परिवार सदस्यों की स्वीकृति, केवल आपके चुने गाँवों के लिए; या वेबसाइट का कोई पेज संभालना (विज्ञापन और होम स्लाइडर, पेज सामग्री, समाचार, सामुदायिक सेवाएँ)। वे इसे अपने सदस्य पोर्टल में “एडमिन पैनल” से खोलेंगे। रिकॉर्ड बनाना, बदलना और हटाना आपके (सुपर एडमिन) पास ही रहेगा।',
     give: 'एडमिन पहुँच दें',
     none: 'अभी कोई उप-एडमिन नहीं है। “एडमिन पहुँच दें” से जोड़ें।',
     cols: ['सदस्य', 'परिवार', 'एडमिन काम', 'गाँव', 'स्थिति', 'किसने दिया', ''],
@@ -147,7 +147,7 @@ export default function AdminRoles() {
                   <td className="px-3 py-3"><span className="block font-semibold">{row.name || '—'}</span><span className="block text-xs text-muted-foreground">{[row.email, row.phone].filter(Boolean).join(' · ')}</span>{row.note && <span className="mt-1 block text-xs italic text-muted-foreground">{row.note}</span>}</td>
                   <td className="px-3 py-3 text-xs">{row.familyId || '—'}{row.village && <span className="block text-muted-foreground">{row.village}</span>}</td>
                   <td className="px-3 py-3"><div className="flex flex-wrap gap-1">{row.areas.map((area) => <span key={area} className="rounded-full bg-maroon/10 px-2 py-0.5 text-xs font-semibold text-maroon">{areaLabel(area, lang)}</span>)}</div></td>
-                  <td className="px-3 py-3 text-xs">{row.allVillages ? <span className="font-semibold">{t.all}</span> : row.villages.join(', ')}</td>
+                  <td className="px-3 py-3 text-xs">{!row.areas.some((area) => !isContentArea(area)) ? '—' : row.allVillages ? <span className="font-semibold">{t.all}</span> : row.villages.join(', ')}</td>
                   <td className="px-3 py-3">{row.active ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />{t.active}</span> : <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground"><XCircle className="h-3.5 w-3.5" />{t.inactive}</span>}</td>
                   <td className="px-3 py-3 text-xs text-muted-foreground">{row.grantedBy || '—'}<span className="block">{new Date(row.updatedAt).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN')}</span></td>
                   <td className="px-3 py-3"><div className="flex gap-1.5">
@@ -207,7 +207,9 @@ function AccessDialog({ t, lang, row, onClose, onSaved }) {
     setError('');
     if (!person?.userId) return setError(t.needMember);
     if (!areas.length) return setError(t.needWork);
-    if (!allVillages && !villages.length) return setError(t.needVillages);
+    // Villages matter only for approval work; website content roles have no village limit.
+    const needsVillages = areas.some((area) => !isContentArea(area));
+    if (needsVillages && !allVillages && !villages.length) return setError(t.needVillages);
     if (areas.includes('STUDENT_REGISTRATIONS') && !allVillages) return setError(t.studentNeedsAll);
     setBusy(true);
     try {
@@ -254,6 +256,7 @@ function AccessDialog({ t, lang, row, onClose, onSaved }) {
           ))}
         </fieldset>
 
+        {areas.some((area) => !isContentArea(area)) && (
         <fieldset className="space-y-2 text-sm">
           <legend className="font-semibold">{t.villages}</legend>
           <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
@@ -272,6 +275,7 @@ function AccessDialog({ t, lang, row, onClose, onSaved }) {
             </div>
           )}
         </fieldset>
+        )}
 
         <label className="block text-sm font-semibold">{t.note}<input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 font-normal" /></label>
         <label className="flex items-center justify-between gap-3 text-sm font-semibold">{t.on}<Switch checked={active} onCheckedChange={setActive} aria-label={t.on} /></label>

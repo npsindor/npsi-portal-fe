@@ -73,7 +73,15 @@ test('registration: the chosen blood group and marital status (Single) are on th
   expect(await page.locator('#reg-marital option').evaluateAll((o) => o.map((x) => x.value).filter(Boolean))).toEqual(['MARRIED', 'UNMARRIED', 'SINGLE']);
   await page.locator('#reg-marital').selectOption('SINGLE');
   expect(await page.locator('#reg-blood option').evaluateAll((o) => o.map((x) => x.value).filter(Boolean))).toEqual(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']);
+  // The blood group is required: without it the step doesn't move on.
+  await expect(page.getByText('Blood group *')).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.locator('#reg-blood')).toBeVisible();
+  await expect(page.locator('#reg-area')).toHaveCount(0);
   await page.locator('#reg-blood').selectOption('B+');
+  // "I want to become a blood donor": name and contact number only, after approval.
+  await expect(page.getByText('only your name and contact number are added to the Blood Donor list')).toBeVisible();
+  await page.getByLabel(/I want to become a blood donor/).check();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.locator('#reg-area').fill('Vijay Nagar');
   await page.locator('#reg-address').fill('100 Test Road');
@@ -85,10 +93,11 @@ test('registration: the chosen blood group and marital status (Single) are on th
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('B+', { exact: true })).toBeVisible();
   await expect(page.getByText('Single', { exact: true })).toBeVisible();
-  await page.getByRole('checkbox').check();
+  await expect(page.locator('dl').getByText('Blood donor')).toBeVisible();
+  await page.getByRole('checkbox').last().check();
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByRole('status')).toContainText('NPSI-APP-TEST-2');
-  expect(calls.find((call) => call.key === 'POST /me/registrations').body).toMatchObject({ type: 'FAMILY', bloodGroup: 'B+', maritalStatus: 'SINGLE' });
+  expect(calls.find((call) => call.key === 'POST /me/registrations').body).toMatchObject({ type: 'FAMILY', bloodGroup: 'B+', maritalStatus: 'SINGLE', becomeDonor: true });
 });
 
 test('events: upcoming programmes soonest first, past ones latest first, each in one section', async ({ page }) => {
@@ -119,4 +128,69 @@ test('home page wording: "One Community. Endless Connections.", "Patidar Connect
   await expect(page.getByRole('heading', { name: 'Patidar Connect' })).toBeVisible();
   const text = await page.locator('body').innerText();
   expect(text).not.toMatch(/Nimar/i);
+});
+
+test('registration by an account without a mobile (email sign-up): the form asks for one and sends it', async ({ page }) => {
+  await en(page);
+  const calls = await mockApi(page, {
+    'GET /auth/me': { ...MEMBER, phone: null, phoneVerified: false },
+    'GET /me/registrations': { registrations: [], completion: { percent: 50, missing: [] } },
+    'POST /me/payment-screenshots': { fileId: 'payment-shot-9' },
+    'POST /me/registrations': { applicationId: 'NPSI-APP-TEST-9' },
+  });
+  await page.goto('/portal/registration');
+  await page.locator('#reg-first').fill('Kavita');
+  await page.locator('#reg-last').fill('Choudhary');
+  await page.locator('#reg-gender').selectOption('Female');
+  await page.locator('#reg-dob').fill('1992-05-06');
+  await page.locator('#reg-marital').selectOption('SINGLE');
+  await page.locator('#reg-blood').selectOption('O+');
+  await expect(page.getByText('Your account has no mobile number')).toBeVisible();
+  // Without the mobile the step doesn't move on.
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.locator('#reg-area')).toHaveCount(0);
+  await page.locator('#reg-mobile').fill('+91 98111 00099');
+  await expect(page.locator('#reg-mobile')).toHaveValue('9811100099');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.locator('#reg-area').fill('Vijay Nagar');
+  await page.locator('#reg-address').fill('22 Test Road');
+  await page.locator('#reg-pincode').fill('452010');
+  await page.locator('#reg-village').fill('Borawan');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.locator('#reg-screenshot').setInputFiles({ name: 'payment.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9kAAAAASUVORK5CYII=', 'base64') });
+  await expect.poll(() => calls.some((call) => call.key === 'POST /me/payment-screenshots')).toBe(true);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.locator('dl').getByText('9811100099')).toBeVisible();
+  await page.getByRole('checkbox').last().check();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByRole('status')).toContainText('NPSI-APP-TEST-9');
+  expect(calls.find((call) => call.key === 'POST /me/registrations').body).toMatchObject({ mobile: '9811100099', bloodGroup: 'O+' });
+});
+
+test('an account with a mobile is not asked for one on the registration form', async ({ page }) => {
+  await en(page);
+  await mockApi(page, { 'GET /auth/me': MEMBER, 'GET /me/registrations': { registrations: [], completion: { percent: 50, missing: [] } } });
+  await page.goto('/portal/registration');
+  await expect(page.locator('#reg-first')).toBeVisible();
+  await expect(page.locator('#reg-mobile')).toHaveCount(0);
+});
+
+test('current address: the city list has the new cities', async ({ page }) => {
+  await en(page);
+  await mockApi(page, { 'GET /auth/me': MEMBER, 'GET /me/registrations': { registrations: [], completion: { percent: 50, missing: [] } } });
+  await page.goto('/portal/registration');
+  await page.locator('#reg-first').fill('Test');
+  await page.locator('#reg-last').fill('Member');
+  await page.locator('#reg-gender').selectOption('Male');
+  await page.locator('#reg-dob').fill('1990-01-01');
+  await page.locator('#reg-marital').selectOption('MARRIED');
+  await page.locator('#reg-blood').selectOption('A+');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const city = page.locator('#reg-city');
+  await expect(city).toBeVisible();
+  expect(await city.locator('option').evaluateAll((o) => o.map((x) => x.value))).toEqual([
+    'Indore', 'Ujjain', 'Dewas', 'Ratlam', 'Mandsaur', 'Khandwa', 'Dhar', 'Burhanpur', 'Bhopal', 'Pune', 'Bangalore', 'Mumbai', 'Hyderabad', 'Noida', 'Delhi', 'Other',
+  ]);
+  await city.selectOption('Pune');
+  await expect(city.locator('option:checked')).toHaveText('Pune');
 });

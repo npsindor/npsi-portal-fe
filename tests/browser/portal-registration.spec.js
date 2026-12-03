@@ -26,6 +26,7 @@ test('family registration guides the user through validation, payment proof, and
   await expect(page.locator('#reg-marital')).toHaveJSProperty('validity.valueMissing', true);
   await expect(page.locator('#reg-education')).toHaveCount(0);
   await page.locator('#reg-marital').selectOption('UNMARRIED');
+  await page.locator('#reg-blood').selectOption('O+');
   await page.getByRole('button', { name: 'Next' }).click();
 
   await page.locator('#reg-area').fill('Vijay Nagar');

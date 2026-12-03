@@ -29,11 +29,12 @@ const query = (params) => {
 };
 
 export const birthdayWishesApi = {
-  send: async ({ recipientMemberId, senderName, message, clientRequestId, loggedIn }) =>
+  send: async ({ recipientMemberId, occasion = 'BIRTHDAY', senderName, message, clientRequestId, loggedIn }) =>
     call(API.birthdayWishes, {
       method: 'POST',
       body: {
         recipientMemberId,
+        occasion,
         message,
         clientRequestId,
         ...(loggedIn ? {} : { senderName, recaptchaToken: await getRecaptchaToken('birthday_wish').catch(() => undefined) }),
@@ -57,7 +58,8 @@ export const birthdayWishesApi = {
 const HI = {
   'Birthday wishes can be sent only on the day of the birthday shown on the home page.': 'शुभकामना केवल होम पेज पर दिखाए गए जन्मदिन के दिन ही भेजी जा सकती है।',
   'Please enter your name.': 'कृपया अपना नाम लिखें।',
-  'Please write your birthday message.': 'कृपया अपना शुभकामना संदेश लिखें।',
+  'Anniversary wishes can be sent only on the day of the anniversary shown on the home page.': 'शुभकामना केवल होम पेज पर दिखाई गई वर्षगांठ के दिन ही भेजी जा सकती है।',
+  'Please write your message.': 'कृपया अपना शुभकामना संदेश लिखें।',
   'You have already sent wishes to this person today. Thank you!': 'आप आज इन्हें पहले ही शुभकामनाएँ भेज चुके हैं। धन्यवाद!',
   'This request was already used for another wish. Please try again.': 'कृपया फिर से कोशिश करें।',
   'reCAPTCHA verification failed. Please try again.': 'सुरक्षा जाँच (reCAPTCHA) विफल रही। कृपया फिर से कोशिश करें।',

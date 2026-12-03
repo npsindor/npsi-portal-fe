@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Users, UserPlus, Pencil, Trash2, X, Mail, Phone, MapPin, GraduationCap, Briefcase, ArrowRightLeft, School, Building2, Camera, Loader2 } from "lucide-react";
+import { Users, UserPlus, Pencil, Trash2, X, Mail, Phone, MapPin, GraduationCap, Briefcase, ArrowRightLeft, School, Building2, Camera, Loader2, Heart } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import RequestTransferModal from "@/components/RequestTransferModal";
 import { base44 } from "@/api/base44Client";
@@ -9,10 +9,11 @@ import { useToast } from "@/components/ui/use-toast";
 import { useLang } from "@/lib/i18n";
 import { resolveMyFamily } from "@/lib/resolveMyFamily";
 import { sagunApi } from "@/api/sagunApi";
-import { isPastBirthDate, latestBirthDate } from "@/lib/dates";
+import { indiaToday, isPastBirthDate, latestBirthDate } from "@/lib/dates";
 import { translateError } from "@/lib/registration-copy";
 import { asksMaritalStatus, EDUCATION_LEVELS, educationNotAllowed, educationOptionsFor, impliesMarried, MARITAL_STATUSES, OCCUPATIONS, optionLabel, showsApprovalNote, withCurrent } from "@/lib/member-options";
 import { isValidMobile, sanitizeMobile } from "@/lib/utils";
+import FieldError, { focusFirstError } from "@/components/ui/field-error";
 
 const relationships = ["Spouse", "Son", "Daughter", "Father", "Mother", "Brother", "Sister", "Younger Brother's Wife", "Daughter-in-law", "Sister-in-law", "Other"];
 const genders = ["Male", "Female", "Other"];
@@ -85,6 +86,14 @@ const L = {
     removeConfirm2: "from your family? This cannot be undone.",
     removing: "Removing...",
     reqNameRel: "Name and relationship are required",
+    errName: "Enter the member's full name.",
+    errRelationship: "Choose the relationship.",
+    errEmail: "Enter a valid email address (name@example.com).",
+    anniversaryDate: "Marriage Anniversary",
+    addAnniversary: "Add marriage anniversary",
+    anniversaryHint: "Optional. On this day the home page wishes the couple (no year shown).",
+    errAnniversary: "Enter a valid anniversary date (not in the future).",
+    errAnniversaryBeforeDob: "The anniversary date can't be before the date of birth.",
     headLocked: "The head of the family stays the head. Ask an administrator if the head needs to change.",
     dupName: "Duplicate name",
     dupDesc: "A member with this name already exists in your family.",
@@ -164,6 +173,14 @@ const L = {
     removeConfirm2: "को अपने परिवार से हटाना चाहते हैं? यह वापस नहीं हो सकता।",
     removing: "हटाया जा रहा है...",
     reqNameRel: "नाम और रिश्ता आवश्यक है",
+    errName: "सदस्य का पूरा नाम लिखें।",
+    errRelationship: "रिश्ता चुनें।",
+    errEmail: "मान्य ईमेल पता लिखें (name@example.com)।",
+    anniversaryDate: "विवाह वर्षगांठ",
+    addAnniversary: "विवाह वर्षगांठ जोड़ें",
+    anniversaryHint: "वैकल्पिक। इस दिन होम पेज पर दंपति को शुभकामनाएँ दिखती हैं (वर्ष नहीं दिखता)।",
+    errAnniversary: "सही वर्षगांठ तिथि लिखें (भविष्य की नहीं)।",
+    errAnniversaryBeforeDob: "वर्षगांठ की तिथि जन्म तिथि से पहले नहीं हो सकती।",
     headLocked: "परिवार के मुखिया का रिश्ता नहीं बदला जा सकता। मुखिया बदलना हो तो प्रशासक से संपर्क करें।",
     dupName: "नाम दोहराया गया",
     dupDesc: "इस नाम का सदस्य आपके परिवार में पहले से मौजूद है।",
@@ -201,7 +218,7 @@ const L = {
   },
 };
 
-const emptyForm = { name: "", relationship: "", gender: "", dob: "", mobile: "", email: "", education: "", occupation: "", schoolCollege: "", companyName: "", maritalStatus: "", address: "", photoUrl: "" };
+const emptyForm = { name: "", relationship: "", gender: "", dob: "", mobile: "", email: "", education: "", occupation: "", schoolCollege: "", companyName: "", maritalStatus: "", anniversaryDate: "", address: "", photoUrl: "" };
 
 function isDuplicateName(name, members, exceptId = null) {
   const key = name.trim().toLowerCase();
@@ -313,6 +330,22 @@ export default function MyFamily() {
     return form.relationship && !list.includes(form.relationship) ? [...list, form.relationship] : list;
   })();
   const [prefilled, setPrefilled] = useState({ address: false, mobile: false });
+  // Field errors of the Add / Edit Member form, shown under each field; a field's message goes once it changes.
+  const [fieldErrors, setFieldErrors] = useState({ errors: {}, snapshot: {} });
+  useEffect(() => {
+    setFieldErrors((current) => {
+      const keys = Object.keys(current.errors).filter((key) => current.errors[key] && current.snapshot[key] === form[key]);
+      return keys.length === Object.keys(current.errors).length ? current : { errors: Object.fromEntries(keys.map((k) => [k, current.errors[k]])), snapshot: current.snapshot };
+    });
+  }, [form]);
+  const fe = fieldErrors.errors;
+  // A married member (a spouse, or "Married" chosen) may add their marriage anniversary; so may an adult whose marital
+  // status was never filled in (older records): giving the date saves them as Married.
+  const married =
+    impliesMarried(form.relationship) || (asksMaritalStatus(form.relationship, form.dob) && (form.maritalStatus === "MARRIED" || !form.maritalStatus));
+  const MEMBER_FIELD_IDS = { name: "member-name", relationship: "member-relationship", dob: "member-dob", mobile: "member-mobile", email: "member-email", education: "member-education", anniversaryDate: "member-anniversary" };
+  const memberErr = (key) => <FieldError id={`${MEMBER_FIELD_IDS[key]}-error`} message={fe[key]} />;
+  const memberBad = (key) => (fe[key] ? "field-invalid" : undefined);
   // The member's photo: uploaded as soon as it is chosen (POST /uploads), saved with the member.
   const photoInput = useRef(null);
   const [uploading, setUploading] = useState(false);
@@ -334,6 +367,7 @@ export default function MyFamily() {
   // A new member usually shares the family's address and (for children) the owner's mobile: both start filled in from
   // the owner's record (else the family's), and stay editable.
   const openAdd = () => {
+    setFieldErrors({ errors: {}, snapshot: {} });
     setEditing(null);
     const address = ownRecord?.address || family?.address || "";
     const mobile = sanitizeMobile(ownRecord?.mobile || family?.contactNumber || user?.phone || "");
@@ -343,12 +377,13 @@ export default function MyFamily() {
   };
 
   const openEdit = (m) => {
+    setFieldErrors({ errors: {}, snapshot: {} });
     setEditing(m);
     setPrefilled({ address: false, mobile: false });
     setForm({
       name: m.name || "", relationship: m.relationship || "", gender: m.gender || "",
       dob: m.dob || "", mobile: m.mobile || "", email: m.email || "",
-      education: m.education || "", occupation: m.occupation || "", schoolCollege: m.schoolCollege || "", companyName: m.companyName || "", maritalStatus: m.maritalStatus || "", address: m.address || "",
+      education: m.education || "", occupation: m.occupation || "", schoolCollege: m.schoolCollege || "", companyName: m.companyName || "", maritalStatus: m.maritalStatus || "", anniversaryDate: m.anniversaryDate || "", address: m.address || "",
       photoUrl: m.photoUrl || "",
     });
     setShowForm(true);
@@ -356,29 +391,28 @@ export default function MyFamily() {
 
 
   const submit = async () => {
-    if (!form.name || !form.relationship) {
-      toast({ title: t.reqNameRel, variant: "destructive" });
-      return;
-    }
-    if (isDuplicateName(form.name, members, editing?.id)) {
-      toast({ title: t.dupName, description: t.dupDesc, variant: "destructive" });
-      return;
+    // Every problem at once, each under its own field; the cursor goes to the first one.
+    const found = {};
+    if (!form.name.trim()) found.name = t.errName;
+    else if (isDuplicateName(form.name, members, editing?.id)) found.name = t.dupDesc;
+    if (!form.relationship) found.relationship = t.errRelationship;
+    const dobCheck = validDob(form.dob, t);
+    if (!dobCheck.ok) found.dob = dobCheck.msg;
+    if (form.mobile && !isValidMobile(sanitizeMobile(form.mobile))) found.mobile = t.mobile10;
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) found.email = t.errEmail;
+    if (married && form.anniversaryDate) {
+      if (form.anniversaryDate > indiaToday() || form.anniversaryDate < "1900-01-01") found.anniversaryDate = t.errAnniversary;
+      else if (form.dob && form.anniversaryDate < form.dob) found.anniversaryDate = t.errAnniversaryBeforeDob;
     }
     // An adult relative's education starts from 8th (an older record keeps what it had until it is changed).
     const educationChanged = !editing || editing.education !== form.education || editing.relationship !== form.relationship;
-    if (educationChanged && educationNotAllowed(form.relationship, form.education)) {
-      toast({ title: t.educationFrom8th, variant: "destructive" });
+    if (educationChanged && educationNotAllowed(form.relationship, form.education)) found.education = t.educationFrom8th;
+    if (Object.keys(found).length) {
+      setFieldErrors({ errors: found, snapshot: { ...form } });
+      focusFirstError(Object.keys(MEMBER_FIELD_IDS).filter((key) => found[key]).map((key) => MEMBER_FIELD_IDS[key]));
       return;
     }
-    const dobCheck = validDob(form.dob, t);
-    if (!dobCheck.ok) {
-      toast({ title: t.invalidDob, description: dobCheck.msg, variant: "destructive" });
-      return;
-    }
-    if (form.mobile && !isValidMobile(sanitizeMobile(form.mobile))) {
-      toast({ title: t.invalidMobile, description: t.mobile10, variant: "destructive" });
-      return;
-    }
+    setFieldErrors({ errors: {}, snapshot: {} });
 
     setSubmitting(true);
     try {
@@ -394,7 +428,13 @@ export default function MyFamily() {
         schoolCollege: form.schoolCollege.trim(),
         companyName: form.companyName.trim(),
         // A son or daughter under 18 (or without a birth date) has no marital status.
-        maritalStatus: impliesMarried(form.relationship) ? "MARRIED" : asksMaritalStatus(form.relationship, form.dob) ? form.maritalStatus || null : null,
+        maritalStatus: impliesMarried(form.relationship)
+          ? "MARRIED"
+          : asksMaritalStatus(form.relationship, form.dob)
+            ? form.maritalStatus || (form.anniversaryDate ? "MARRIED" : null)
+            : null,
+        // Married members only (optional): shown on the home page's "Today Anniversary".
+        anniversaryDate: married ? form.anniversaryDate || null : null,
         address: form.address,
         // "" removes the photo.
         photoUrl: form.photoUrl || "",
@@ -415,7 +455,10 @@ export default function MyFamily() {
       setShowForm(false);
       load();
     } catch (err) {
-      toast({ title: editing ? t.failUpdate : t.failAdd, description: translateError(err.message, lang), variant: "destructive" });
+      const message = translateError(err.message, lang);
+      // A contact that is someone else's: shown under the mobile and email fields too.
+      if (/mobile number or email|मोबाइल नंबर या ईमेल/i.test(message)) setFieldErrors({ errors: { mobile: message, email: message }, snapshot: { ...form } });
+      toast({ title: editing ? t.failUpdate : t.failAdd, description: message, variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
@@ -507,6 +550,7 @@ export default function MyFamily() {
             {m.linkPending && m.status !== "PENDING" && <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">{t.linkPendingNote}</p>}
             <div className="mt-4 space-y-1.5 text-xs text-muted-foreground">
               {m.dob && <div className="flex items-center gap-1.5"><span className="font-medium text-foreground/70">{t.dob}:</span> {new Date(m.dob).toLocaleDateString(locale)}</div>}
+              {m.anniversaryDate && <div className="flex items-center gap-1.5"><Heart className="h-3 w-3 text-gold" /> <span className="font-medium text-foreground/70">{t.anniversaryDate}:</span> {new Date(`${m.anniversaryDate}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC" })}</div>}
               {m.mobile && <div className="flex items-center gap-1.5"><Phone className="h-3 w-3 text-gold" /> {m.mobile}</div>}
               {m.email && <div className="flex items-center gap-1.5 truncate"><Mail className="h-3 w-3 shrink-0 text-gold" /> <span className="truncate">{m.email}</span></div>}
               {m.education && <div className="flex items-center gap-1.5"><GraduationCap className="h-3 w-3 text-gold" /> {optionLabel(EDUCATION_LEVELS, m.education, lang)}</div>}
@@ -515,6 +559,12 @@ export default function MyFamily() {
               {m.companyName && <div className="flex items-center gap-1.5"><Building2 className="h-3 w-3 shrink-0 text-gold" /> <span className="truncate">{m.companyName}</span></div>}
               {m.address && <div className="flex items-center gap-1.5"><MapPin className="h-3 w-3 text-gold" /> {m.address}</div>}
             </div>
+            {/* A married member without an anniversary: one tap opens Edit to add it (home page "Today Anniversary"). */}
+            {!m.anniversaryDate && (role.manage || m.id === role.myMemberId) && (impliesMarried(m.relationship) || m.maritalStatus === "MARRIED" || (isOwnRelationship(m.relationship) && !m.maritalStatus)) && (
+              <button type="button" onClick={() => openEdit(m)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold/15 px-3 py-1.5 text-xs font-semibold text-maroon transition hover:bg-gold/25">
+                <Heart className="h-3 w-3" aria-hidden="true" /> {t.addAnniversary}
+              </button>
+            )}
             <SagunToggle member={m} info={sagun[m.id]} t={t} busy={sagunBusy === m.id} onToggle={toggleSagun} />
             <div className="mt-4 flex gap-2">
               {(role.manage || m.id === role.myMemberId) && (
@@ -581,17 +631,19 @@ export default function MyFamily() {
                 </div>
                 <p className="mt-1.5 text-[0.65rem] text-muted-foreground">{t.photoHint}</p>
               </div>
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.name} *</label>
-                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t.namePh} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
+              <div className={`sm:col-span-2 ${memberBad("name") || ""}`}>
+                <label htmlFor="member-name" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.name} *</label>
+                <input id="member-name" aria-invalid={Boolean(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t.namePh} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
+                {memberErr("name")}
               </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.relationship} *</label>
+              <div className={memberBad("relationship")}>
+                <label htmlFor="member-relationship" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.relationship} *</label>
                 <select id="member-relationship" aria-label={t.relationship} value={form.relationship} disabled={editingHead} onChange={(e) => { const relationship = e.target.value; setForm({ ...form, relationship, education: educationNotAllowed(relationship, form.education) ? "" : form.education }); }} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon disabled:opacity-70">
                   {!editingHead && <option value="">{t.select}</option>}
                   {relationshipOptions.map((r) => <option key={r} value={r}>{relLabel(r)}</option>)}
                 </select>
                 {editingHead && <p className="mt-1 text-xs text-muted-foreground">{t.headLocked}</p>}
+                {memberErr("relationship")}
               </div>
               <div>
                 <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.gender}</label>
@@ -600,30 +652,33 @@ export default function MyFamily() {
                   {genders.map((g) => <option key={g} value={g}>{genderLabel(g)}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.dob}</label>
-                <input type="date" max={latestBirthDate()} value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
-                <p className="mt-1 text-[0.65rem] text-muted-foreground">{t.dobNote}</p>
+              <div className={memberBad("dob")}>
+                <label htmlFor="member-dob" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.dob}</label>
+                <input id="member-dob" aria-invalid={Boolean(fe.dob)} type="date" max={latestBirthDate()} value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
+                {fe.dob ? memberErr("dob") : <p className="mt-1 text-[0.65rem] text-muted-foreground">{t.dobNote}</p>}
               </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.mobile}</label>
+              <div className={memberBad("mobile")}>
+                <label htmlFor="member-mobile" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.mobile}</label>
                 <input id="member-mobile" aria-label={t.mobile} type="tel" inputMode="numeric" maxLength={16} value={form.mobile} onChange={(e) => { setForm({ ...form, mobile: sanitizeMobile(e.target.value) }); setPrefilled((p) => ({ ...p, mobile: false })); }} placeholder="9876543210" className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
                 {prefilled.mobile && <p className="mt-1 text-[0.65rem] text-muted-foreground">{t.prefilled}</p>}
+                {memberErr("mobile")}
               </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.email}</label>
-                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
+              <div className={memberBad("email")}>
+                <label htmlFor="member-email" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.email}</label>
+                <input id="member-email" aria-invalid={Boolean(fe.email)} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
+                {memberErr("email")}
               </div>
               {[
                 ["education", t.education, educationOptionsFor(form.relationship)],
                 ["occupation", t.occupation, OCCUPATIONS],
               ].map(([key, label, options]) => (
-                <div key={key}>
+                <div key={key} className={key === "education" ? memberBad("education") : undefined}>
                   <label htmlFor={`member-${key}`} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</label>
                   <select id={`member-${key}`} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon">
                     <option value="">{t.select}</option>
                     {withCurrent(options, form[key]).map((o) => <option key={o.value} value={o.value}>{lang === "hi" ? o.hi : o.en}</option>)}
                   </select>
+                  {key === "education" && memberErr("education")}
                 </div>
               ))}
               {[
@@ -646,6 +701,13 @@ export default function MyFamily() {
                   </select>
                 </div>
               ))}
+              {married && (
+                <div className={memberBad("anniversaryDate")}>
+                  <label htmlFor="member-anniversary" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.anniversaryDate}</label>
+                  <input id="member-anniversary" aria-invalid={Boolean(fe.anniversaryDate)} type="date" min={form.dob || "1900-01-01"} max={indiaToday()} value={form.anniversaryDate || ""} onChange={(e) => setForm({ ...form, anniversaryDate: e.target.value })} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
+                  {fe.anniversaryDate ? memberErr("anniversaryDate") : <p className="mt-1 text-[0.65rem] text-muted-foreground">{t.anniversaryHint}</p>}
+                </div>
+              )}
               <div className="sm:col-span-2">
                 <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.address}</label>
                 <input id="member-address" aria-label={t.address} value={form.address} onChange={(e) => { setForm({ ...form, address: e.target.value }); setPrefilled((p) => ({ ...p, address: false })); }} className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />

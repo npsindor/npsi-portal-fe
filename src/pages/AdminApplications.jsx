@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Check, X, AlertCircle, Eye, Plus, Pencil, Trash2, Loader2 } from "lucide-react";
-import StatusBadge from "@/components/StatusBadge";
+import StatusBadge, { statusLabel } from "@/components/StatusBadge";
+import { StatusFilter, VillageFilter, matchesVillage } from "@/components/admin/TableFilters";
 import { base44 } from "@/api/base44Client";
 import { isSuperAdmin } from "@/lib/admin-access";
 import { useAuth } from "@/lib/AuthContext";
@@ -15,6 +16,7 @@ import DateRangeFilter from "@/components/admin/DateRangeFilter";
 import TablePagination from "@/components/admin/TablePagination";
 
 const STATUSES = ["DRAFT", "SUBMITTED", "PENDING_VERIFICATION", "CORRECTION_REQUIRED", "APPROVED", "REJECTED"];
+const villageOf = (a) => a.villageName;
 
 const L = {
   en: {
@@ -193,6 +195,8 @@ export default function AdminApplications() {
   const { lang } = useLang();
   const t = L[lang];
   const { toast } = useToast();
+  const [villageFilter, setVillageFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [apps, setApps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
@@ -298,7 +302,9 @@ export default function AdminApplications() {
 
   // The village column shows the village, else the native place (older applications filled only that).
   const rows = useMemo(() => apps.map((a) => ({ ...a, villageName: a.village || a.nativePlace || "" })), [apps]);
-  const { search, setSearch, suggestions, page, setPage, totalPages, totalItems, startIndex, pageSize, pageItems, filtered, dateFrom, setDateFrom, dateTo, setDateTo } = useTableControls(rows, {
+  // Village and status filters, on top of the search and dates.
+  const narrowed = useMemo(() => rows.filter((a) => matchesVillage(villageFilter, a.villageName) && (!statusFilter || a.status === statusFilter)), [rows, villageFilter, statusFilter]);
+  const { search, setSearch, suggestions, page, setPage, totalPages, totalItems, startIndex, pageSize, pageItems, filtered, dateFrom, setDateFrom, dateTo, setDateTo } = useTableControls(narrowed, {
     searchFields: ["applicationId", "familyHeadName", "familyName", "mobile", "email", "villageName"],
     dateField: "submittedDate",
   });
@@ -337,8 +343,11 @@ export default function AdminApplications() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-[220px] flex-1"><SearchBox value={search} onChange={setSearch} suggestions={suggestions} placeholder={t.searchPh} /></div>
+        <VillageFilter rows={rows} getVillage={villageOf} value={villageFilter} onChange={(v) => { setVillageFilter(v); setPage(1); }} />
+        <StatusFilter statuses={STATUSES} value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} label={(v) => statusLabel(v, lang)} />
         <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
       </div>
+      <p role="status" className="-mt-3 text-sm text-muted-foreground">{lang === "hi" ? `${totalItems} पंजीकरण` : `${totalItems} registrations`}</p>
 
       <div className="overflow-x-auto rounded-2xl border border-gold/30 bg-card">
         <table className="w-full min-w-[1080px] text-left text-sm">

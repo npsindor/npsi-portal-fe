@@ -36,6 +36,7 @@ export const HOME_SECTIONS = [
   { key: 'familyHeads', en: 'NPS Family Heads (photo carousel)', hi: 'NPS परिवार मुखिया (फ़ोटो कैरोसेल)' },
   { key: 'getStarted', en: 'Get started: important services', hi: 'शुरुआत करें: ज़रूरी सेवाएँ' },
   { key: 'birthdays', en: 'Today Birthday (beside Get started)', hi: 'आज जन्मदिन (शुरुआत करें के साथ)' },
+  { key: 'anniversaries', en: 'Today Anniversary (beside Get started)', hi: 'आज वैवाहिक वर्षगांठ (शुरुआत करें के साथ)' },
   { key: 'participation', en: 'Your participation', hi: 'आपकी भागीदारी' },
   { key: 'updates', en: 'From the Sangathan: announcements', hi: 'आधिकारिक जानकारी: सूचनाएँ' },
   { key: 'pillars', en: 'What brings us together', hi: 'हमारी प्रतिबद्धता' },

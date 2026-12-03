@@ -123,3 +123,54 @@ test('an ordinary member gets no admin panel', async ({ page }) => {
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/portal$/);
 });
+
+test('Assign roles: a website content role (Ads & home page slider) needs no villages', async ({ page }) => {
+  await en(page);
+  await desktop(page);
+  const saved = { userId: 'u-ram', name: 'Ram Patidar', email: 'ram@example.com', phone: '9876500001', familyId: 'NPSI-FAM-000024', village: 'Rampura', areas: ['HOME_HIGHLIGHTS'], allVillages: false, villages: [], active: true, note: null, grantedBy: 'Admin', updatedAt: '2026-11-19T10:00:00.000Z' };
+  const calls = await mockApi(page, {
+    'GET /auth/me': ADMIN,
+    'GET /admin-access/candidates': [{ userId: 'u-ram', name: 'Ram Patidar', email: 'ram@example.com', phone: '9876500001', familyId: 'NPSI-FAM-000024', village: 'Rampura', eligible: true, hasAccess: false }],
+    'PUT /admin-access/u-ram': saved,
+  });
+  await page.route('**/api/v1/admin-access', (route) => route.fulfill({ json: [] }));
+  await page.goto('/admin/roles');
+  await page.getByRole('button', { name: 'Give admin access' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Find the member (name, email or mobile)').fill('Ram');
+  await dialog.getByRole('button', { name: 'Choose' }).click();
+  await dialog.getByRole('checkbox', { name: /Ads & home page slider/ }).check();
+  await expect(dialog.getByRole('switch', { name: 'All villages' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Save access' }).click();
+  await expect.poll(() => calls.find((call) => call.key === 'PUT /admin-access/u-ram')?.body).toMatchObject({ areas: ['HOME_HIGHLIGHTS'], villages: [] });
+});
+
+test('a member with "Ads & home page slider" sees only Community highlights and can hide a built-in ad', async ({ page }) => {
+  await en(page);
+  await desktop(page);
+  const rows = [];
+  await mockApi(page, {
+    'GET /auth/me': { ...MEMBER, adminAccess: { superAdmin: false, areas: ['HOME_HIGHLIGHTS'], allVillages: false, villages: [] } },
+    'GET /me/family': { family: null, members: [] },
+  });
+  await page.route('**/api/v1/home-highlights', async (route) => {
+    if (route.request().method() === 'POST') {
+      const row = { id: `s${rows.length + 1}`, createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z', ...route.request().postDataJSON() };
+      rows.push(row);
+      return route.fulfill({ status: 201, json: row });
+    }
+    return route.fulfill({ json: rows });
+  });
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/admin\/home-highlights$/);
+  const menu = page.locator('aside').getByRole('navigation', { name: 'Admin menu' });
+  await expect(menu.getByRole('link')).toHaveText(['Community highlights']);
+  await expect(page.getByRole('note')).not.toContainText('Villages');
+  await page.getByRole('tab', { name: /Media slider/ }).click();
+  const builtIn = page.getByRole('region', { name: /Built-in ads/ });
+  await builtIn.getByRole('button', { name: 'Hide: ad1.jpg' }).click();
+  await expect(page.getByText('ad1.jpg: Hidden from the home page.')).toBeVisible();
+  expect(rows[0]).toMatchObject({ slider: 'MEDIA', mediaUrl: '/advertising/ad1.jpg', active: false, sponsored: true });
+  await expect(builtIn.getByRole('button', { name: 'Hide: ad1.jpg' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Activate' })).toBeVisible();
+});

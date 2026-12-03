@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History, Cake } from "lucide-react";
+import { Heart, Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History, Cake, Award } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useLang, useT } from "@/lib/i18n";
-import { allowedAdminPaths, areaLabel, canOpenAdminPath, isSuperAdmin } from "@/lib/admin-access";
+import { allowedAdminPaths, areaLabel, canOpenAdminPath, isContentArea, isSuperAdmin } from "@/lib/admin-access";
 
 export default function AdminLayout() {
   const location = useLocation();
@@ -26,6 +26,8 @@ export default function AdminLayout() {
     { label: t("admin.dashboard"), path: "/admin", icon: LayoutDashboard },
     { label: t("admin.registrations"), path: "/admin/applications", icon: FileCheck },
     { label: t("admin.families"), path: "/admin/families", icon: Users },
+    // Super admin only: every approved member's Registration Certificate (PDF / JPG, email, WhatsApp).
+    { label: lang === "hi" ? "पंजीकरण प्रमाणपत्र" : "Registration Certificates", path: "/admin/certificates", icon: Award },
     // Super admin only (not a sub-admin area): every member of every family with all details.
     { label: lang === "hi" ? "परिवार सदस्य (सभी)" : "Family Members (all)", path: "/admin/family-members", icon: UsersRound },
     { label: t("admin.students"), path: "/admin/students", icon: GraduationCap },
@@ -59,6 +61,8 @@ export default function AdminLayout() {
     { label: lang === "hi" ? "जन्मदिन शुभकामनाएँ" : "Birthday Wishes", path: "/admin/birthday-wishes", icon: Cake },
     // Super admin only: the Sangathan's automatic birthday email / SMS texts and today's status.
     { label: lang === "hi" ? "जन्मदिन बधाई संदेश (ईमेल / SMS)" : "Birthday Greetings (email / SMS)", path: "/admin/birthday-greetings", icon: Cake },
+    // Super admin only: every couple's marriage anniversary (today / upcoming / all).
+    { label: lang === "hi" ? "विवाह वर्षगांठ" : "Anniversaries", path: "/admin/anniversaries", icon: Heart },
     { label: t("admin.settings"), path: "/admin/settings", icon: Settings },
     // Super admin only: sub-admins see just their own areas, and the API refuses everyone else.
     { label: lang === "hi" ? "ऑडिट लॉग" : "Audit Log", path: "/admin/audit-log", icon: History },
@@ -220,9 +224,14 @@ export default function AdminLayout() {
             <div role="note" className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-foreground">
               <span className="font-semibold">{lang === "hi" ? "आपकी एडमिन पहुँच:" : "Your admin access:"}</span>{" "}
               {(user?.adminAccess?.areas || []).map((area) => areaLabel(area, lang)).join(", ")}
-              {" · "}
-              <span className="font-semibold">{lang === "hi" ? "गाँव:" : "Villages:"}</span>{" "}
-              {user?.adminAccess?.allVillages ? (lang === "hi" ? "सभी गाँव" : "All villages") : (user?.adminAccess?.villages || []).join(", ")}
+              {/* Villages only limit approval work; website content roles have none. */}
+              {(user?.adminAccess?.areas || []).some((area) => !isContentArea(area)) && (
+                <>
+                  {" · "}
+                  <span className="font-semibold">{lang === "hi" ? "गाँव:" : "Villages:"}</span>{" "}
+                  {user?.adminAccess?.allVillages ? (lang === "hi" ? "सभी गाँव" : "All villages") : (user?.adminAccess?.villages || []).join(", ")}
+                </>
+              )}
             </div>
           )}
           {/* A sub-admin who opens a page outside their access goes to their first page. */}

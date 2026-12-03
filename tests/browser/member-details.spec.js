@@ -47,7 +47,7 @@ test('add member: education, occupation and marital status are lists, and the ch
   expect(await values('member-maritalStatus')).toEqual(['MARRIED', 'UNMARRIED', 'SINGLE']);
   await page.getByPlaceholder('Full name').fill('Abhinandan Patidar');
   await page.locator('select').first().selectOption('Son');
-  await page.locator('input[type=date]').fill('2000-01-02');
+  await page.locator('#member-dob').fill('2000-01-02');
   await page.locator('#member-education').selectOption('UKG');
   await page.locator('#member-occupation').selectOption('Student');
   await page.locator('#member-maritalStatus').selectOption('UNMARRIED');
@@ -69,7 +69,7 @@ test('Single is chosen, saved, loads back on edit and can be changed', async ({ 
   await page.getByRole('button', { name: 'Add Member' }).first().click();
   await page.getByPlaceholder('Full name').fill('Ravi Patidar');
   await page.locator('#member-relationship').selectOption('Brother');
-  await page.locator('input[type=date]').fill('1993-04-05');
+  await page.locator('#member-dob').fill('1993-04-05');
   await page.locator('#member-maritalStatus').selectOption('SINGLE');
   await page.locator('.sticky.bottom-0').getByRole('button', { name: 'Add Member' }).click();
   await expect.poll(() => calls.find((call) => call.key === 'POST /family-members')?.body).toMatchObject({ name: 'Ravi Patidar', maritalStatus: 'SINGLE' });
@@ -91,7 +91,7 @@ test('a spouse is always Married, even if Single was picked before choosing the 
   await page.getByRole('button', { name: 'Add Member' }).first().click();
   await page.getByPlaceholder('Full name').fill('Sita Patidar');
   await page.locator('#member-relationship').selectOption('Brother');
-  await page.locator('input[type=date]').fill('1990-01-01');
+  await page.locator('#member-dob').fill('1990-01-01');
   await page.locator('#member-maritalStatus').selectOption('SINGLE');
   await page.locator('#member-relationship').selectOption('Spouse');
   await expect(page.locator('#member-maritalStatus')).toHaveCount(0);
@@ -212,7 +212,7 @@ test('son / daughter: Marital Status shows only once the birth date makes them 1
   await page.goto('/portal/family');
   await page.getByRole('button', { name: 'Add Member' }).first().click();
   const marital = page.locator('#member-maritalStatus');
-  const dob = page.locator('input[type=date]');
+  const dob = page.locator('#member-dob');
   const yearsAgo = (years, days = 0) => { const d = new Date(); d.setFullYear(d.getFullYear() - years); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
   await expect(marital).toBeVisible();
   await page.locator('select').first().selectOption('Daughter');

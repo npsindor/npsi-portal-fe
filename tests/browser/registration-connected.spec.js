@@ -45,10 +45,13 @@ test('member registration: titles, date-of-birth rules, Indore areas and the 62 
     await dob.fill(value);
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.locator('#reg-first'), `${value} must not pass`).toBeVisible();
-    await expect(page.locator('#reg-dob-rule')).toHaveClass(/text-destructive/);
+    // The rule is shown as the date's own error, right under it.
+    await expect(page.locator('#reg-dob-error')).toContainText('18');
+    await expect(page.locator('#reg-dob-error')).toHaveClass(/text-destructive/);
   }
   await dob.fill(isoYearsAgo(30));
   await page.locator('#reg-marital').selectOption('MARRIED');
+  await page.locator('#reg-blood').selectOption('O+');
   await page.getByRole('button', { name: 'Next' }).click();
 
   const area = page.locator('#reg-area');
@@ -83,6 +86,7 @@ test('an approved student is offered "Become a family member", which opens the â
   // A student form has no marital status: the family form asks for it.
   await expect(page.locator('#reg-marital')).toHaveValue('');
   await page.locator('#reg-marital').selectOption('UNMARRIED');
+  await page.locator('#reg-blood').selectOption('O+');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.locator('#reg-area')).toHaveValue('Vijay Nagar');
   await expect(page.locator('#reg-village')).toHaveValue('Temla');

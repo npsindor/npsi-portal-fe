@@ -87,22 +87,28 @@ for (const lang of ['en', 'hi']) {
       await page.goto(kind === 'contact' ? '/contact' : '/public-feedback');
       const submit = page.getByRole('button', { name: hi ? 'संदेश भेजें' : 'Send message', exact: true });
       await submit.click();
-      await expect(page.getByRole('alert')).toBeVisible();
+      // Each problem under its own field (message, consent; reply contact for Contact Us), the first one focused.
+      await expect(page.locator(`#${kind}-message-error`)).toHaveText(hi ? '⚠कृपया अपना संदेश लिखें (कम से कम 5 अक्षर)।' : '⚠Please write your message (at least 5 characters).');
+      await expect(page.locator(`#${kind}-consent-error`)).toBeVisible();
       await page.locator(`#${kind}-message`).fill(hi ? 'सदस्यता के बारे में जानकारी चाहिए।' : 'Please tell me about membership.');
+      await expect(page.locator(`#${kind}-message-error`)).toHaveCount(0);
       if (kind === 'contact') {
         await submit.click();
-        await expect(page.getByRole('alert')).toHaveText(hi ? 'उत्तर देने के लिए ईमेल या मोबाइल नंबर दें।' : 'Give an email or mobile number so we can reply.');
+        await expect(page.locator('#contact-email-error')).toContainText(hi ? 'उत्तर देने के लिए ईमेल या मोबाइल नंबर दें।' : 'Give an email or mobile number so we can reply.');
+        await expect(page.locator('#contact-email')).toBeFocused();
         await page.locator('#contact-mobile').fill('9876543210');
+        await expect(page.locator('#contact-email-error')).toHaveCount(0);
       } else {
         // Share your feedback: the mobile number is required (marked *), and must be 10 digits.
         await expect(page.locator('#feedback-mobile')).toHaveAttribute('required', '');
         await expect(page.getByText(hi ? 'मोबाइल नंबर *' : 'Mobile number *')).toBeVisible();
         await page.locator('#feedback-email').fill('visitor@example.com');
         await submit.click();
-        await expect(page.getByRole('alert')).toHaveText(hi ? 'कृपया अपना 10 अंकों का मोबाइल नंबर दें।' : 'Please enter your 10-digit mobile number.');
+        await expect(page.locator('#feedback-mobile-error')).toContainText(hi ? 'कृपया अपना 10 अंकों का मोबाइल नंबर दें।' : 'Please enter your 10-digit mobile number.');
+        await expect(page.locator('#feedback-mobile')).toBeFocused();
         await page.locator('#feedback-mobile').fill('98765');
         await submit.click();
-        await expect(page.getByRole('alert')).toHaveText(hi ? 'मान्य 10 अंकों का मोबाइल नंबर दें।' : 'Enter a valid 10-digit mobile number.');
+        await expect(page.locator('#feedback-mobile-error')).toContainText(hi ? 'मान्य 10 अंकों का मोबाइल नंबर दें।' : 'Enter a valid 10-digit mobile number.');
         await page.locator('#feedback-mobile').fill('9876543210');
       }
       await page.getByRole('checkbox').check();

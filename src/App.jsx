@@ -85,6 +85,8 @@ const Feedback = lazy(() => import('@/pages/Feedback'));
 const BirthdayWishes = lazy(() => import('@/pages/BirthdayWishes'));
 const AdminBirthdayWishes = lazy(() => import('@/pages/AdminBirthdayWishes'));
 const AdminBirthdayGreetings = lazy(() => import('@/pages/AdminBirthdayGreetings'));
+const AdminAnniversaries = lazy(() => import('@/pages/AdminAnniversaries'));
+const AdminCertificates = lazy(() => import('@/pages/AdminCertificates'));
 const AdminContactInfo = lazy(() => import('@/pages/AdminContactInfo'));
 const AdminFeedback = lazy(() => import('@/pages/AdminFeedback'));
 const AdminTransferRequests = lazy(() => import('@/pages/AdminTransferRequests'));
@@ -220,6 +222,8 @@ const AuthenticatedApp = () => {
           <Route path="/admin/family-members" element={<AdminFamilyMembers />} />
           <Route path="/admin/birthday-wishes" element={<AdminBirthdayWishes />} />
           <Route path="/admin/birthday-greetings" element={<AdminBirthdayGreetings />} />
+          <Route path="/admin/anniversaries" element={<AdminAnniversaries />} />
+          <Route path="/admin/certificates" element={<AdminCertificates />} />
           <Route path="/admin/sagun-cards" element={<AdminSagunCards />} />
           <Route path="/admin/event-members" element={<AdminEventMembers />} />
           {/* The old Core Team admin page: Core Team members are managed with every other team now. */}

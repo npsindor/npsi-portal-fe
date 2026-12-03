@@ -8,13 +8,13 @@ import { EDUCATION_LEVELS, MARITAL_STATUSES, OCCUPATIONS, optionLabel } from "@/
 const COPY = {
   en: {
     membershipId: "Member ID", familyId: "Family ID", relationship: "Relationship", gender: "Gender", dob: "Date of birth", age: "years",
-    marital: "Marital status", mobile: "Mobile", email: "Email", education: "Education", occupation: "Occupation", school: "School / College",
+    marital: "Marital status", anniversary: "Marriage anniversary", mobile: "Mobile", email: "Email", education: "Education", occupation: "Occupation", school: "School / College",
     company: "Company", address: "Address", added: "Added on", updated: "Last updated", linkedStudent: "Linked student record",
     genders: { Male: "Male", Female: "Female", Other: "Other" },
   },
   hi: {
     membershipId: "सदस्य आईडी", familyId: "परिवार आईडी", relationship: "रिश्ता", gender: "लिंग", dob: "जन्म तिथि", age: "वर्ष",
-    marital: "वैवाहिक स्थिति", mobile: "मोबाइल", email: "ईमेल", education: "शिक्षा", occupation: "व्यवसाय", school: "स्कूल / कॉलेज",
+    marital: "वैवाहिक स्थिति", anniversary: "विवाह वर्षगांठ", mobile: "मोबाइल", email: "ईमेल", education: "शिक्षा", occupation: "व्यवसाय", school: "स्कूल / कॉलेज",
     company: "कंपनी", address: "पता", added: "जोड़ा गया", updated: "अंतिम अपडेट", linkedStudent: "जुड़ा विद्यार्थी रिकॉर्ड",
     genders: { Male: "पुरुष", Female: "महिला", Other: "अन्य" },
   },
@@ -50,6 +50,7 @@ export default function MemberDetails({ member, lang = "en", showFamily = false 
     [t.gender, t.genders[member.gender] || member.gender],
     [t.dob, member.dob ? `${formatDob(member.dob, lang)}${age !== null ? ` (${age} ${t.age})` : ""}` : ""],
     [t.marital, optionLabel(MARITAL_STATUSES, member.maritalStatus, lang)],
+    ...(member.anniversaryDate ? [[t.anniversary, formatDob(member.anniversaryDate, lang)]] : []),
     [t.mobile, member.mobile],
     [t.email, member.email],
     [t.education, optionLabel(EDUCATION_LEVELS, member.education, lang)],

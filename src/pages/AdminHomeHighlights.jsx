@@ -10,12 +10,15 @@ const words = {
     title: "Community highlights", sub: "Manage the homepage “Community highlights” section: the text slider on the left and the image / video / ad slider on the right.",
     textTab: "Text slider (left)", mediaTab: "Media slider (right)", add: "Add slide", edit: "Edit slide", save: "Save", cancel: "Cancel", remove: "Delete", empty: "No slides yet — the homepage shows the default slides until you add one.",
     type: "Slide type", IMAGE: "Image", VIDEO: "Video", TEXT: "Text", sponsored: "Advertisement / sponsored (shows an “Ad” label)",
-    image: "Image", upload: "Upload image", uploading: "Uploading…", orUrl: "or paste an image URL", imageHint: "JPG, PNG or WebP, up to 5 MB. Wide images (16:9) look best.", fromFolder: "Or choose an image from the advertising folder (public/advertising):", folderNote: "Images in that folder already run in the homepage ad slider on their own; choose one here only to add a title, text or a link to it.",
+    image: "Image", upload: "Upload image", uploading: "Uploading…", orUrl: "or paste an image URL", imageHint: "JPG, PNG or WebP, up to 5 MB. Wide images (16:9) look best.", fromFolder: "Or choose an image from the advertising folder (public/advertising):", folderNote: "Images in that folder already run in the homepage ad slider on their own; choose one here to add a title, text or a link to it (or use “Built-in ads” to hide one).",
     video: "Video link", videoHint: "A YouTube link (youtube.com / youtu.be) or a direct .mp4 / .webm URL.",
     eyebrow: "Small heading", titleEn: "Title (English) *", titleHi: "Title (Hindi)", body: "Text (English)", bodyHi: "Text (Hindi)", eyebrowHi: "Small heading (Hindi)",
     cta: "Button text (English)", ctaHi: "Button text (Hindi)", link: "Button link", linkHint: "A page on this site (/events) or a full https:// address.",
     start: "Show from", end: "Show until", dateHint: "Leave empty to show it all the time.", order: "Order", active: "Active",
     activate: "Activate", deactivate: "Deactivate", inactive: "Inactive", scheduled: "Scheduled", expired: "Expired", ad: "Ad", confirm: "Delete this slide?", saved: "Saved.",
+    builtIn: "Built-in ads (advertising folder)", builtInSub: "These ad images run on the home page by themselves. Hide one, or add a title and link to it; it then appears in the list below, where you can show it again (Activate), schedule it or edit it.",
+    builtInTag: "Built-in ad", showing: "Showing on the home page", hide: "Hide", addDetails: "Add title / link", hidden: "Hidden from the home page.",
+    deleteBuiltIn: "Deleting this slide shows the built-in ad again without a title or link. To keep it off the home page, use Deactivate instead.",
   },
   hi: {
     title: "समाज की झलक", sub: "होमपेज के “समाज की झलक” भाग को संभालें: बाईं ओर टेक्स्ट स्लाइडर और दाईं ओर इमेज / वीडियो / विज्ञापन स्लाइडर।",
@@ -27,11 +30,15 @@ const words = {
     cta: "बटन टेक्स्ट (अंग्रेज़ी)", ctaHi: "बटन टेक्स्ट (हिंदी)", link: "बटन लिंक", linkHint: "इस साइट का पेज (/events) या पूरा https:// पता।",
     start: "कब से दिखाएँ", end: "कब तक दिखाएँ", dateHint: "हमेशा दिखाने के लिए खाली छोड़ें।", order: "क्रम", active: "सक्रिय",
     activate: "सक्रिय करें", deactivate: "निष्क्रिय करें", inactive: "निष्क्रिय", scheduled: "निर्धारित", expired: "समाप्त", ad: "विज्ञापन", confirm: "यह स्लाइड हटाएँ?", saved: "सहेजा गया।",
+    builtIn: "पहले से लगे विज्ञापन (विज्ञापन फ़ोल्डर)", builtInSub: "ये विज्ञापन होम पेज पर अपने आप चलते हैं। किसी को छिपाएँ, या उसमें शीर्षक और लिंक जोड़ें; फिर वह नीचे की सूची में आएगा, जहाँ से उसे फिर दिखा सकते हैं (सक्रिय करें), समय तय कर सकते हैं या बदल सकते हैं।",
+    builtInTag: "पहले से लगा विज्ञापन", showing: "होम पेज पर दिख रहा है", hide: "छिपाएँ", addDetails: "शीर्षक / लिंक जोड़ें", hidden: "होम पेज से छिपा दिया गया।",
+    deleteBuiltIn: "यह स्लाइड हटाने पर पहले से लगा विज्ञापन बिना शीर्षक या लिंक के फिर दिखने लगेगा। उसे होम पेज से दूर रखने के लिए निष्क्रिय करें चुनें।",
   },
 };
 
 const EMPTY = { mediaType: "IMAGE", sponsored: false, eyebrow: "", eyebrowHi: "", title: "", titleHi: "", body: "", bodyHi: "", mediaUrl: "", linkUrl: "", ctaLabel: "", ctaLabelHi: "", startDate: "", endDate: "", sortOrder: 0, active: true };
 const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+const isBuiltIn = (url) => String(url || "").startsWith("/advertising/");
 const youtubeId = (url) => url?.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i)?.[1] || null;
 const input = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary";
 
@@ -96,8 +103,18 @@ export default function AdminHomeHighlights() {
     try { await base44.homeHighlights.update(row.id, change); await load(); } catch (e) { setError(e.message); }
   };
   const remove = async (row) => {
-    if (!window.confirm(`${t.confirm}\n${row.title}`)) return;
+    if (!window.confirm(`${t.confirm}\n${row.title}${isBuiltIn(row.mediaUrl) ? `\n\n${t.deleteBuiltIn}` : ""}`)) return;
     try { await base44.homeHighlights.remove(row.id); await load(); } catch (e) { setError(e.message); }
+  };
+  // Built-in ads without a slide yet: they run as plain ads. Hiding one saves an inactive slide for that image.
+  const fileName = (src) => decodeURIComponent(src.split("/").pop());
+  const plainBuiltIns = ADVERTISING_IMAGES.filter((src) => !rows.some((row) => row.slider === "MEDIA" && row.mediaUrl === src));
+  const hideBuiltIn = async (src) => {
+    setError(""); setNotice("");
+    try {
+      await base44.homeHighlights.create({ slider: "MEDIA", mediaType: "IMAGE", sponsored: true, title: fileName(src), mediaUrl: src, active: false, sortOrder: 100 });
+      setNotice(`${fileName(src)}: ${t.hidden}`); await load();
+    } catch (e) { setError(e.message); }
   };
   const upload = async (file) => {
     if (!file) return;
@@ -210,6 +227,30 @@ export default function AdminHomeHighlights() {
         </form>
       )}
 
+      {isMedia && plainBuiltIns.length > 0 && (
+        <section aria-labelledby="built-in-ads" className="space-y-3 rounded-2xl border border-gold/40 bg-gold/5 p-4">
+          <div>
+            <h2 id="built-in-ads" className="flex items-center gap-2 font-semibold"><Megaphone className="h-4 w-4 text-gold" /> {t.builtIn}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t.builtInSub}</p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {plainBuiltIns.map((src) => (
+              <li key={src} className="overflow-hidden rounded-xl border bg-card">
+                <img src={src} alt={fileName(src)} loading="lazy" className="aspect-video w-full object-cover" />
+                <div className="space-y-2 p-3">
+                  <p className="truncate text-sm font-semibold">{fileName(src)}</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300">{t.showing}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" aria-label={`${t.hide}: ${fileName(src)}`} onClick={() => hideBuiltIn(src)}>{t.hide}</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setNotice(""); setEditing({ ...EMPTY, mediaType: "IMAGE", sponsored: true, mediaUrl: src, title: fileName(src), sortOrder: visible.length + 1 }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t.addDetails}</Button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {!visible.length ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t.empty}</p>
       ) : (
@@ -222,6 +263,7 @@ export default function AdminHomeHighlights() {
                   <span className="rounded-full bg-muted px-2 py-0.5 font-medium">#{row.sortOrder}</span>
                   {row.slider === "MEDIA" && <span className="rounded-full bg-muted px-2 py-0.5">{t[row.mediaType]}</span>}
                   {row.sponsored && <span className="rounded-full bg-gold/20 px-2 py-0.5 font-semibold text-amber-800 dark:text-gold">{t.ad}</span>}
+                  {isBuiltIn(row.mediaUrl) && <span className="rounded-full bg-muted px-2 py-0.5">{t.builtInTag}</span>}
                   {status(row) && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">{status(row)}</span>}
                   {(row.startDate || row.endDate) && <span className="text-muted-foreground">{row.startDate || "…"} → {row.endDate || "…"}</span>}
                 </div>

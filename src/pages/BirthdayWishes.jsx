@@ -129,6 +129,7 @@ export default function BirthdayWishes() {
                 <p className="mt-2 whitespace-pre-line break-words text-base leading-relaxed text-foreground">{wish.message}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" aria-hidden="true" /> {wish.recipientName}</span>
+                  {wish.occasion === "ANNIVERSARY" && <span className="font-semibold text-maroon">💐 {lang === "hi" ? "विवाह वर्षगांठ" : "Anniversary"}</span>}
                   <time dateTime={wish.createdAt}>{when(wish.createdAt)}</time>
                 </div>
               </li>

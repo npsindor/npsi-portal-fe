@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import MemberAvatar from "@/components/MemberAvatar";
 import { birthdayWishesApi, newRequestId, wishError } from "@/api/birthdayWishesApi";
 import { useAuth } from "@/lib/AuthContext";
+import FieldError, { focusFirstError } from "@/components/ui/field-error";
 
 export const WISH_MESSAGE_MAX = 500;
 const NAME_MAX = 80;
@@ -11,6 +12,12 @@ const NAME_MAX = 80;
 export const WISH_COPY = {
   en: {
     button: "Wish a Happy Birthday",
+    anniversaryButton: "Wish a Happy Anniversary",
+    anniversaryTitle: "Send Anniversary Wishes",
+    anniversaryPh: "Happy Anniversary! Wishing you both a lifetime of love and happiness.",
+    anniversarySentSub: (name) => `${name} will see it in their family's wishes.`,
+    anniversaryPrivacy: "Your name and message are shown to the couple's family. Nothing else is shared.",
+    anniversaryNeedMessage: "Please write your anniversary message.",
     title: "Send Birthday Wishes",
     to: (name) => `To ${name}`,
     yourName: "Your Name",
@@ -31,6 +38,12 @@ export const WISH_COPY = {
   },
   hi: {
     button: "जन्मदिन की शुभकामनाएँ दें",
+    anniversaryButton: "वर्षगांठ की शुभकामनाएँ दें",
+    anniversaryTitle: "वर्षगांठ शुभकामना संदेश भेजें",
+    anniversaryPh: "विवाह वर्षगांठ की हार्दिक शुभकामनाएँ! आप दोनों का साथ सदा खुशियों से भरा रहे।",
+    anniversarySentSub: (name) => `${name} इसे परिवार की शुभकामनाओं में देखेंगे।`,
+    anniversaryPrivacy: "आपका नाम और संदेश दंपति के परिवार को दिखेगा। और कुछ साझा नहीं होता।",
+    anniversaryNeedMessage: "कृपया अपना शुभकामना संदेश लिखें।",
     title: "शुभकामना संदेश भेजें",
     to: (name) => `${name} के लिए`,
     yourName: "आपका नाम",
@@ -54,20 +67,27 @@ export const WISH_COPY = {
 // The "Send Birthday Wishes" popup for one birthday person (by member id). A logged-in member sends under their
 // account name; a public visitor types a name. One request id per press of Submit, so a double click or a retry
 // saves one wish.
-export default function WishDialog({ person, lang = "en", open, onOpenChange }) {
-  const t = WISH_COPY[lang] || WISH_COPY.en;
+// occasion="ANNIVERSARY": the same popup for a couple on "Today Anniversary".
+export default function WishDialog({ person, occasion = "BIRTHDAY", lang = "en", open, onOpenChange }) {
+  const base = WISH_COPY[lang] || WISH_COPY.en;
+  const t =
+    occasion === "ANNIVERSARY"
+      ? { ...base, title: base.anniversaryTitle, messagePh: base.anniversaryPh, sentSub: base.anniversarySentSub, privacy: base.anniversaryPrivacy, needMessage: base.anniversaryNeedMessage }
+      : base;
   const { user } = useAuth();
   const loggedIn = Boolean(user?.id);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [sent, setSent] = useState(null);
   const requestId = useRef(newRequestId());
 
   useEffect(() => {
     if (!open) return;
     setError("");
+    setFieldErrors({});
     setSent(null);
     setMessage("");
     requestId.current = newRequestId();
@@ -77,12 +97,16 @@ export default function WishDialog({ person, lang = "en", open, onOpenChange }) 
     event.preventDefault();
     if (busy) return;
     setError("");
-    if (!loggedIn && name.trim().length < 2) return setError(t.needName);
-    if (message.trim().length < 2) return setError(t.needMessage);
+    const found = {};
+    if (!loggedIn && name.trim().length < 2) found.name = t.needName;
+    if (message.trim().length < 2) found.message = t.needMessage;
+    setFieldErrors(found);
+    if (Object.keys(found).length) return focusFirstError(["wish-name", "wish-message"].filter((id) => found[id.slice(5)]));
     setBusy(true);
     try {
       const wish = await birthdayWishesApi.send({
         recipientMemberId: person.id,
+        occasion,
         senderName: name.trim(),
         message: message.trim(),
         clientRequestId: requestId.current,
@@ -142,14 +166,16 @@ export default function WishDialog({ person, lang = "en", open, onOpenChange }) 
             {loggedIn ? (
               <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">{t.sendingAs(user.fullName || user.email || "")}</p>
             ) : (
-              <div>
+              <div className={fieldErrors.name ? "field-invalid" : undefined}>
                 <label htmlFor="wish-name" className="text-sm font-semibold text-foreground">{t.yourName} *</label>
-                <input id="wish-name" className={field} maxLength={NAME_MAX} autoComplete="name" placeholder={t.namePh} value={name} onChange={(e) => setName(e.target.value)} />
+                <input id="wish-name" className={field} maxLength={NAME_MAX} autoComplete="name" placeholder={t.namePh} aria-invalid={Boolean(fieldErrors.name)} value={name} onChange={(e) => { setName(e.target.value); setFieldErrors((c) => ({ ...c, name: undefined })); }} />
+                <FieldError id="wish-name-error" message={fieldErrors.name} />
               </div>
             )}
-            <div>
+            <div className={fieldErrors.message ? "field-invalid" : undefined}>
               <label htmlFor="wish-message" className="text-sm font-semibold text-foreground">{t.yourMessage} *</label>
-              <textarea id="wish-message" className={`${field} resize-none`} rows={4} maxLength={WISH_MESSAGE_MAX} placeholder={t.messagePh} value={message} onChange={(e) => setMessage(e.target.value)} />
+              <textarea id="wish-message" className={`${field} resize-none`} rows={4} maxLength={WISH_MESSAGE_MAX} placeholder={t.messagePh} aria-invalid={Boolean(fieldErrors.message)} value={message} onChange={(e) => { setMessage(e.target.value); setFieldErrors((c) => ({ ...c, message: undefined })); }} />
+              <FieldError id="wish-message-error" message={fieldErrors.message} />
               <div className="mt-1 flex justify-between gap-2 text-xs text-muted-foreground">
                 <span>{t.privacy}</span>
                 <span aria-hidden="true">{t.chars(message.length)}</span>

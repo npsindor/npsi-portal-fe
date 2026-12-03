@@ -18,7 +18,7 @@ const RESUME_AFTER = 1500;
 const GLIDE_MS = 450;
 const ease = (t) => 1 - (1 - t) ** 3;
 
-// Home page: an endless carousel of 60×60 round photos of the family heads an administrator chose to show
+// Home page: an endless carousel of 90×90 round photos of the family heads an administrator chose to show
 // (Admin → Families → "On website"), A to Z by name as the API returns them. Hidden when nobody is shown.
 // Moves on its own (two copies of the list; wraps by half the width), with ← → buttons that move a few cards.
 // Pauses while hovered, focused or touched; people who asked for less motion get only the buttons and swipe.
@@ -101,7 +101,7 @@ export default function FamilyHeadsCarousel() {
 
   const item = (head, key, hidden) => (
     <li key={key} aria-hidden={hidden || undefined} className="flex w-28 shrink-0 flex-col items-center gap-2 px-2 text-center">
-      <MemberAvatar name={head.name} photoUrl={head.photoUrl} size={60} />
+      <MemberAvatar name={head.name} photoUrl={head.photoUrl} size={90} />
       <span className="line-clamp-2 text-xs font-semibold leading-snug text-foreground">{head.name}</span>
       {head.place && <span className="-mt-1.5 line-clamp-1 text-[0.7rem] text-muted-foreground">{head.place}</span>}
     </li>

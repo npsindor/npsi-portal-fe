@@ -695,3 +695,13 @@ section[id], article[id] { scroll-margin-top: 15rem; }
   [data-reveal] { opacity: 1 !important; animation: none !important; }
   .tap-press:active { transform: none; }
 }
+
+/* A field with a validation error (FieldError): red border on its input / select / textarea. */
+.field-invalid :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, [role="combobox"]) {
+  border-color: hsl(var(--destructive)) !important;
+  box-shadow: 0 0 0 1px hsl(var(--destructive) / 0.35);
+}
+.field-invalid > label:has(+ input[type="file"]),
+.field-invalid label[for$="-screenshot"] {
+  border-color: hsl(var(--destructive)) !important;
+}

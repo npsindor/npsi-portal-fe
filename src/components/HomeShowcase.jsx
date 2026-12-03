@@ -8,6 +8,7 @@ import logoImage from '@/images/logo.png';
 import ADVERTISING_IMAGES from 'virtual:advertising';
 import { useAuth } from '@/lib/AuthContext';
 import { isRegisteredMember } from '@/lib/membership';
+import { indiaToday } from '@/lib/dates';
 
 // Garba highlights video (also used by GarbaVideoPopup). Replace or remove the slide below if the file is deleted.
 const VIDEO_SRC = '/videos/maanagarba.mp4';
@@ -181,16 +182,24 @@ export default function HomeShowcase({ lang, events = [] }) {
   const [muted, setMuted] = useState(true);
   const videoRefs = useRef({});
   const [highlights, setHighlights] = useState(null); // null while loading
+  const [hiddenAds, setHiddenAds] = useState(() => new Set()); // built-in ads an admin switched off
 
   useEffect(() => {
     let alive = true;
     base44.homeHighlights.list()
       .then((rows) => { if (alive) setHighlights(Array.isArray(rows) ? rows : []); })
       .catch(() => { if (alive) setHighlights([]); });
+    base44.homeHighlights.hiddenMedia()
+      .then((data) => { if (alive) setHiddenAds(new Set(Array.isArray(data?.urls) ? data.urls : [])); })
+      .catch(() => {});
     return () => { alive = false; };
   }, []);
-  const adminText = (highlights || []).filter((row) => row.slider === 'TEXT').map((row) => fromAdmin(row, lang));
-  const adminMedia = (highlights || []).filter((row) => row.slider === 'MEDIA').map((row) => fromAdmin(row, lang));
+  // Only live slides (active, inside their dates): an admin's list also has the hidden ones, and the home page must
+  // look the same for them as for everyone.
+  const today = indiaToday();
+  const live = (highlights || []).filter((row) => row.active !== false && (!row.startDate || row.startDate <= today) && (!row.endDate || row.endDate >= today));
+  const adminText = live.filter((row) => row.slider === 'TEXT').map((row) => fromAdmin(row, lang));
+  const adminMedia = live.filter((row) => row.slider === 'MEDIA').map((row) => fromAdmin(row, lang));
   // Until an admin adds slides, each slider shows its built-in defaults.
   const textSlides = adminText.length ? adminText : c.texts.map((slide) => ({ ...slide, key: slide.title, kind: 'text' }));
 
@@ -203,10 +212,10 @@ export default function HomeShowcase({ lang, events = [] }) {
       : { kind: 'image', key: 'event', src: logoImage, contain: true, eyebrow: c.eventEyebrow, title: c.eventFallbackTitle, body: c.eventFallbackBody, to: '/events', cta: c.eventCta },
     { kind: 'text', key: 'join', eyebrow: c.textSlideEyebrow, title: c.textSlideTitle, body: c.textSlideBody, to: member ? '/portal' : '/join', cta: member ? c.memberCta : c.textSlideCta },
   ];
-  // The ads in public/advertising always run; admin media slides (Admin → Community highlights → Media) join them.
-  // An admin slide that uses a folder image replaces that image's plain slide (it adds its text and link).
+  // The ads in public/advertising run unless an admin hid them; admin media slides (Admin → Community highlights →
+  // Media) join them. An admin slide that uses a folder image replaces that image's plain slide (it adds its text and link).
   const adminSources = new Set(adminMedia.map((slide) => slide.src));
-  const folderAds = ADVERTISING_IMAGES.filter((src) => !adminSources.has(src)).map((src, i) => ({
+  const folderAds = ADVERTISING_IMAGES.filter((src) => !adminSources.has(src) && !hiddenAds.has(src)).map((src, i) => ({
     kind: 'image', key: src, src, fit: true, sponsored: true, alt: `${c.adAlt} ${i + 1}`,
   }));
   const ads = [...adminMedia.map((slide) => (ADVERTISING_IMAGES.includes(slide.src) ? { ...slide, fit: true } : slide)), ...folderAds];

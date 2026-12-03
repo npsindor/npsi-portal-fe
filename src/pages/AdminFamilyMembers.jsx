@@ -14,6 +14,7 @@ import TablePagination from "@/components/admin/TablePagination";
 import DateRangeFilter from "@/components/admin/DateRangeFilter";
 import ExportMenu from "@/components/ExportMenu";
 import MemberDetails, { formatDob, memberAge } from "@/components/admin/MemberDetails";
+import { VillageFilter, matchesVillage } from "@/components/admin/TableFilters";
 
 // Admin → Family Members (super admin only): every member of every family in one table, including the members a
 // family head added from My Family, with everything they entered. Search, filters, a details panel and export.
@@ -46,6 +47,7 @@ const COPY = {
   },
 };
 const STATUSES = ["ACTIVE", "PENDING", "INACTIVE"];
+const memberVillage = (m) => m.village;
 const GENDERS = ["Male", "Female", "Other"];
 
 export default function AdminFamilyMembers() {
@@ -59,6 +61,7 @@ export default function AdminFamilyMembers() {
   const [status, setStatus] = useState("");
   const [gender, setGender] = useState("");
   const [marital, setMarital] = useState("");
+  const [village, setVillage] = useState("");
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
@@ -90,9 +93,10 @@ export default function AdminFamilyMembers() {
         (m) =>
           (!status || m.status === status) &&
           (!gender || (gender === "-" ? !m.gender : m.gender === gender)) &&
-          (!marital || (marital === "-" ? !m.maritalStatus : m.maritalStatus === marital)),
+          (!marital || (marital === "-" ? !m.maritalStatus : m.maritalStatus === marital)) &&
+          matchesVillage(village, m.village),
       ),
-    [rows, status, gender, marital],
+    [rows, status, gender, marital, village],
   );
   const { search, setSearch, suggestions, page, setPage, totalPages, totalItems, startIndex, pageSize, pageItems, filtered, dateFrom, setDateFrom, dateTo, setDateTo } = useTableControls(narrowed, {
     searchFields: ["name", "membershipId", "familyId", "familyName", "headName", "village", "mobile", "email", "relationship", "schoolCollege", "companyName", "address"],
@@ -114,6 +118,7 @@ export default function AdminFamilyMembers() {
     { key: "dob", label: t.thDob },
     { key: "age", label: t.thAge },
     { key: "maritalLabel", label: t.thMarital },
+    { key: "anniversaryDate", label: lang === "hi" ? "विवाह वर्षगांठ" : "Anniversary" },
     { key: "mobile", label: t.thMobile },
     { key: "email", label: t.thEmail },
     { key: "educationLabel", label: t.thEducation },
@@ -159,6 +164,7 @@ export default function AdminFamilyMembers() {
           {MARITAL_STATUSES.map((o) => <option key={o.value} value={o.value}>{lang === "hi" ? o.hi : o.en}</option>)}
           <option value="-">{t.notGiven}</option>
         </select>
+        <VillageFilter rows={rows || []} getVillage={memberVillage} value={village} onChange={(v) => { setVillage(v); setPage(1); }} />
         <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
       </div>
 

@@ -17,4 +17,9 @@ const tidyPeople = (rows) =>
 export const homeMembersApi = {
   familyHeads: () => get(`${API.homeMembers}/family-heads`).then(tidyPeople),
   birthdays: () => get(`${API.homeMembers}/birthdays`).then(tidyPeople),
+  // Couples: { id, name: "A & B", names: [A, B], place, photoUrl, partnerPhotoUrl }.
+  anniversaries: () =>
+    get(`${API.homeMembers}/anniversaries`)
+      .then(tidyPeople)
+      .then((rows) => (Array.isArray(rows) ? rows.map((row) => ({ ...row, names: (row.names || []).map(titleCase) })) : rows)),
 };

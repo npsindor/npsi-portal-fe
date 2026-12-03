@@ -196,12 +196,16 @@ test.describe('a member sees and changes only their own family', () => {
     expect(res.status(), 'test member login').toBe(200);
     const body = await res.json();
     expect(body.user.role, 'MEMBER_LOGIN must be a normal member, not an admin').not.toBe('admin');
-    auth = { Authorization: `Bearer ${body.accessToken}` };
-    // The session cookie is httpOnly and SameSite=Strict, so page scripts and other sites can't use it.
+    // The session cookie is httpOnly and SameSite=Strict, so page scripts and other sites can't use it; the token is
+    // never in the response body.
+    expect(body.accessToken, 'the session token is never in the response body').toBeUndefined();
     const cookie = res.headers()['set-cookie'] || '';
     expect(cookie).toMatch(/npsi_session=/);
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Strict/i);
+    // The member's requests below carry that cookie, as the browser would (from the site's own origin).
+    const session = /npsi_session=([^;]+)/.exec(cookie)[1];
+    auth = { Cookie: `npsi_session=${session}`, Origin: process.env.FRONTEND_ORIGIN || 'https://npsindore.org' };
   });
 
   for (const path of ADMIN_GETS)
@@ -228,8 +232,13 @@ test.describe('a member sees and changes only their own family', () => {
 
   test("a member can't add people to another family or slip in admin fields", async ({ request }) => {
     test.skip(!OTHER_FAMILY_ID, 'set OTHER_FAMILY_ID to run');
-    const res = await request.post(`${V1}/family-members`, { headers: auth, data: { familyId: OTHER_FAMILY_ID, name: 'Intruder' } });
+    // A complete, valid member, so the request reaches the family check (an incomplete one stops at validation, 400).
+    const res = await request.post(`${V1}/family-members`, {
+      headers: auth,
+      data: { familyId: OTHER_FAMILY_ID, name: 'Intruder', relationship: 'Son', dob: '2010-01-01', status: 'ACTIVE', role: 'admin' },
+    });
     expect(res.status()).toBe(403);
+    expect((await res.json()).error).toMatch(/own family/);
   });
 
   test('a member cannot promote themselves to admin', async ({ request }) => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Cake, ChevronLeft, ChevronRight, Gift, MapPin } from "lucide-react";
+import { Cake, ChevronLeft, ChevronRight, Gift, Heart, MapPin } from "lucide-react";
 import { homeMembersApi } from "@/api/homeMembersApi";
 import MemberAvatar from "@/components/MemberAvatar";
 import { useLang } from "@/lib/i18n";
@@ -34,22 +34,64 @@ const COPY = {
   },
 };
 
+// "Today Anniversary": the same cards for couples (both photos), wishes go the same way.
+const ANNIVERSARY_COPY = {
+  en: {
+    ...COPY.en,
+    title: "Today Anniversary",
+    wish: "Happy Anniversary",
+    wishLine: "Warm wishes on your wedding anniversary from the Nimad Patidar Sangathan family!",
+    none: "No anniversaries today. Check back tomorrow! 💐",
+    count: (n) => `${n} anniversaries today`,
+    slides: "Today's anniversary wishes",
+    prev: "Previous anniversary",
+    next: "Next anniversary",
+  },
+  hi: {
+    ...COPY.hi,
+    title: "आज वैवाहिक वर्षगांठ",
+    wish: "विवाह वर्षगांठ की हार्दिक शुभकामनाएँ",
+    wishLine: "निमाड़ पाटीदार संगठन परिवार की ओर से विवाह वर्षगांठ की ढेरों शुभकामनाएँ!",
+    none: "आज किसी की वैवाहिक वर्षगांठ नहीं है। कल फिर देखें! 💐",
+    count: (n) => `आज ${n} वर्षगांठ`,
+    slides: "आज की वर्षगांठ शुभकामनाएँ",
+    prev: "पिछली वर्षगांठ",
+    next: "अगली वर्षगांठ",
+  },
+};
+
+const OCCASIONS = {
+  BIRTHDAY: { copy: COPY, load: () => homeMembersApi.birthdays(), Icon: Cake, emoji: "🎂", floats: ["🎈", "🎉", "🎈", "✨"], id: "today-birthday-title" },
+  ANNIVERSARY: { copy: ANNIVERSARY_COPY, load: () => homeMembersApi.anniversaries(), Icon: Heart, emoji: "💐", floats: ["💖", "🌹", "💍", "✨"], id: "today-anniversary-title" },
+};
+
 const AUTOPLAY_MS = 4000;
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // One greeting card: a festive frame with the photo and name in the middle.
-function BirthdayCard({ person, t, onWish, wishLabel }) {
+function BirthdayCard({ person, t, onWish, wishLabel, occasion = OCCASIONS.BIRTHDAY }) {
+  const partner = person.names?.length > 1;
   return (
     <div className="bday-card relative flex h-full min-h-[19rem] flex-col items-center justify-center overflow-hidden rounded-2xl px-4 py-6 text-center text-cream">
-      <span className="bday-float bday-float-1" aria-hidden="true">🎈</span>
-      <span className="bday-float bday-float-2" aria-hidden="true">🎉</span>
-      <span className="bday-float bday-float-3" aria-hidden="true">🎈</span>
-      <span className="bday-float bday-float-4" aria-hidden="true">✨</span>
+      {occasion.floats.map((emoji, i) => (
+        <span key={i} className={`bday-float bday-float-${i + 1}`} aria-hidden="true">{emoji}</span>
+      ))}
       <span className="bday-confetti" aria-hidden="true" />
-      <p className="relative px-8 font-display text-lg font-bold tracking-wide text-gold sm:text-xl">🎂 {t.wish}</p>
-      <div className="bday-photo relative mt-4 rounded-full p-1">
-        <MemberAvatar name={person.name} photoUrl={person.photoUrl} size={112} className="!border-4 !border-gold" />
-      </div>
+      <p className="relative px-8 font-display text-lg font-bold tracking-wide text-gold sm:text-xl">{occasion.emoji} {t.wish}</p>
+      {partner ? (
+        <div className="relative mt-4 flex items-center justify-center">
+          <div className="bday-photo rounded-full p-1">
+            <MemberAvatar name={person.names[0]} photoUrl={person.photoUrl} size={92} className="!border-4 !border-gold" />
+          </div>
+          <div className="bday-photo -ml-5 rounded-full p-1">
+            <MemberAvatar name={person.names[1]} photoUrl={person.partnerPhotoUrl} size={92} className="!border-4 !border-gold" />
+          </div>
+        </div>
+      ) : (
+        <div className="bday-photo relative mt-4 rounded-full p-1">
+          <MemberAvatar name={person.name} photoUrl={person.photoUrl} size={112} className="!border-4 !border-gold" />
+        </div>
+      )}
       <p className="relative mt-4 max-w-full break-words font-display text-xl font-bold leading-tight text-white">{person.name}</p>
       {person.place && (
         <p className="relative mt-1 inline-flex max-w-full items-center gap-1 text-sm text-cream/80">
@@ -75,18 +117,21 @@ function BirthdayCard({ person, t, onWish, wishLabel }) {
 // member the family added) of the families
 // an administrator chose to show whose birthday is today (India time). No birth date or age is shown.
 // More than one birthday: A to Z by name, in a slider that moves on by itself (pauses on hover, focus or touch).
-export default function TodayBirthdays() {
+// occasion="ANNIVERSARY": "Today Anniversary", the couples of those families whose marriage anniversary is today.
+export default function TodayBirthdays({ occasion: occasionKey = "BIRTHDAY" }) {
   const { lang } = useLang();
-  const t = COPY[lang] || COPY.en;
+  const occasion = OCCASIONS[occasionKey] || OCCASIONS.BIRTHDAY;
+  const t = occasion.copy[lang] || occasion.copy.en;
   const [rows, setRows] = useState(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [wishFor, setWishFor] = useState(null);
-  const wishLabel = (WISH_COPY[lang] || WISH_COPY.en).button;
+  const wishCopy = WISH_COPY[lang] || WISH_COPY.en;
+  const wishLabel = occasionKey === "ANNIVERSARY" ? wishCopy.anniversaryButton : wishCopy.button;
   const touchX = useRef(null);
   useEffect(() => {
-    homeMembersApi.birthdays().then((list) => setRows(Array.isArray(list) ? list : [])).catch(() => setRows([]));
-  }, []);
+    occasion.load().then((list) => setRows(Array.isArray(list) ? list : [])).catch(() => setRows([]));
+  }, [occasion]);
   const people = useMemo(
     () => (rows ? [...rows].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), lang === "hi" ? "hi" : "en", { sensitivity: "base" })) : null),
     [rows, lang],
@@ -105,10 +150,10 @@ export default function TodayBirthdays() {
   }, [count, index]);
 
   return (
-    <section aria-labelledby="today-birthday-title" className="premium-card flex h-full min-w-0 flex-col p-4 sm:p-6">
+    <section aria-labelledby={occasion.id} className="premium-card flex h-full min-w-0 flex-col p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <h2 id="today-birthday-title" className="flex items-center gap-2 whitespace-nowrap font-display text-xl font-semibold text-maroon">
-          <Cake className="h-5 w-5 text-gold-dark" aria-hidden="true" />
+        <h2 id={occasion.id} className="flex items-center gap-2 whitespace-nowrap font-display text-xl font-semibold text-maroon">
+          <occasion.Icon className="h-5 w-5 text-gold-dark" aria-hidden="true" />
           {t.title}
         </h2>
         {count > 1 && <span className="whitespace-nowrap rounded-full bg-gold/15 px-2.5 py-1 text-xs font-semibold text-gold-dark">{t.count(count)}</span>}
@@ -120,7 +165,7 @@ export default function TodayBirthdays() {
           <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">{t.none}</p>
         ) : count === 1 ? (
           <div className="animate-in fade-in zoom-in-95 duration-500">
-            <BirthdayCard person={people[0]} t={t} onWish={setWishFor} wishLabel={wishLabel} />
+            <BirthdayCard person={people[0]} t={t} onWish={setWishFor} wishLabel={wishLabel} occasion={occasion} />
           </div>
         ) : (
           <div
@@ -157,7 +202,7 @@ export default function TodayBirthdays() {
                     inert={i !== index ? "" : undefined}
                     className={`w-full shrink-0 transition-[opacity,transform] duration-700 ${i === index ? "scale-100 opacity-100" : "scale-95 opacity-40"}`}
                   >
-                    <BirthdayCard person={person} t={t} onWish={setWishFor} wishLabel={wishLabel} />
+                    <BirthdayCard person={person} t={t} onWish={setWishFor} wishLabel={wishLabel} occasion={occasion} />
                   </div>
                 ))}
               </div>
@@ -186,7 +231,7 @@ export default function TodayBirthdays() {
         )}
       </div>
       {count === 0 && <p className="mt-4 text-xs text-muted-foreground">{t.wishLine}</p>}
-      <WishDialog person={wishFor} lang={lang} open={Boolean(wishFor)} onOpenChange={(open) => { if (!open) setWishFor(null); }} />
+      <WishDialog person={wishFor} occasion={occasionKey} lang={lang} open={Boolean(wishFor)} onOpenChange={(open) => { if (!open) setWishFor(null); }} />
     </section>
   );
 }

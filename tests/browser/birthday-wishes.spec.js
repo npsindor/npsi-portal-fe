@@ -27,10 +27,13 @@ test('public visitor: every birthday card has the button; the popup asks for a n
   await expect(dialog).toContainText('To Krishna Patidar');
   // Empty name / message are stopped before sending.
   await dialog.getByRole('button', { name: 'Submit Wish' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Please enter your name.');
+  await expect(dialog.locator('#wish-name-error')).toContainText('Please enter your name.');
+  await expect(dialog.locator('#wish-message-error')).toContainText('Please write your birthday message.');
+  await expect(dialog.getByLabel('Your Name')).toBeFocused();
   await dialog.getByLabel('Your Name').fill('Amit Sharma');
   await dialog.getByRole('button', { name: 'Submit Wish' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Please write your birthday message.');
+  await expect(dialog.locator('#wish-name-error')).toHaveCount(0);
+  await expect(dialog.locator('#wish-message-error')).toContainText('Please write your birthday message.');
   await dialog.getByLabel('Your Message').fill('Happy Birthday! Wishing you a wonderful year ahead.');
   await dialog.getByRole('button', { name: 'Submit Wish' }).click();
   await expect(dialog.getByRole('status')).toContainText('Your wish has been sent!');
