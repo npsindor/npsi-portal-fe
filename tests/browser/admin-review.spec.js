@@ -101,3 +101,39 @@ test('export: the super admin gets every field (members in numbered columns); a 
   expect(staffHeader).not.toContain('Member 1');
   expect(staffHeader).not.toContain('Gotra');
 });
+
+test('Registrations: Village filter (villages from the rows, spellings grouped, "No village") and Status filter', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const apps = [
+    { ...application, id: 'a1', applicationId: 'NPSI-APP-2026-000101', familyHeadName: 'Ram Patidar', village: 'Borawan', status: 'PENDING_VERIFICATION' },
+    { ...application, id: 'a2', applicationId: 'NPSI-APP-2026-000102', familyHeadName: 'Shyam Patidar', village: ' borawan ', status: 'APPROVED' },
+    { ...application, id: 'a3', applicationId: 'NPSI-APP-2026-000103', familyHeadName: 'Mohan Mukati', village: null, nativePlace: 'Kasrawad', status: 'APPROVED' },
+    { ...application, id: 'a4', applicationId: 'NPSI-APP-2026-000104', familyHeadName: 'Sita Choudhary', village: null, nativePlace: null, status: 'REJECTED' },
+  ];
+  await mockApi(page, { 'GET /auth/me': ADMIN, 'GET /applications': apps });
+  await page.goto('/admin/applications');
+  const village = page.getByRole('combobox', { name: 'Village', exact: true });
+  await expect(village.locator('option')).toHaveCount(4);
+  expect(await village.locator('option').evaluateAll((o) => o.map((x) => x.textContent.trim()))).toEqual(['Village: All', 'Borawan (2)', 'Kasrawad (1)', 'No village']);
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('4 registrations');
+  await village.selectOption({ label: 'Borawan (2)' });
+  await expect(status).toHaveText('2 registrations');
+  await expect(page.getByRole('row', { name: /Mohan Mukati/ })).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('APPROVED');
+  await expect(status).toHaveText('1 registrations');
+  await expect(page.getByRole('row', { name: /Shyam Patidar/ })).toBeVisible();
+  await village.selectOption('-');
+  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('');
+  await expect(status).toHaveText('1 registrations');
+  await expect(page.getByRole('row', { name: /Sita Choudhary/ })).toBeVisible();
+  // The export follows the filters.
+  await village.selectOption({ label: 'Kasrawad (1)' });
+  await page.getByRole('button', { name: /Export/ }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /CSV/ }).click()]);
+  const csv = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+  expect(csv).toContain('Mohan Mukati');
+  expect(csv).toContain('NPSI-APP-2026-000103');
+  expect(csv).not.toContain('NPSI-APP-2026-000101');
+});

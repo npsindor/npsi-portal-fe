@@ -42,7 +42,11 @@ export default function ProfileCompletionCard({ completion: given = null, compac
 
   if (!completion || typeof completion.percent !== "number") return null;
   const { percent, next } = completion;
-  const steps = Array.isArray(completion.steps) ? completion.steps : [];
+  const allSteps = Array.isArray(completion.steps) ? completion.steps : [];
+  // The contact the account didn't sign up with (mobile for an email sign-up, email for a mobile one) is optional:
+  // listed apart, never the "next" step, not in the percentage.
+  const steps = allSteps.filter((step) => !step.optional);
+  const optionalSteps = allSteps.filter((step) => step.optional && !step.done);
   const stepLabel = (step) => t[`step_${step.key}`] || step.key;
 
   return (
@@ -72,6 +76,20 @@ export default function ProfileCompletionCard({ completion: given = null, compac
               </li>
             ))}
           </ul>
+        )}
+        {!compact && optionalSteps.length > 0 && (
+          <div className="mt-4 border-t border-border pt-3 text-sm" data-testid="optional-steps">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.optionalSteps}</div>
+            <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+              {optionalSteps.map((step) => (
+                <li key={step.key} className="flex items-center gap-2 text-muted-foreground">
+                  <Circle className="h-4 w-4" aria-hidden="true" />
+                  <Link to={step.link} className="hover:text-primary hover:underline">{stepLabel(step)}</Link>
+                  <span className="text-xs">({t.optional})</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
       {showNudge && next && (

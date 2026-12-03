@@ -69,6 +69,7 @@ test('student registration follows the member steps with the ₹100 fee and subm
   await education.fill('B.Sc. Forensic Science');
   await page.locator('#reg-first').click();
   await expect(education).toHaveValue('B.Sc. Forensic Science');
+  await page.locator('#reg-blood').selectOption('O+');
   await page.getByRole('button', { name: 'Next' }).click();
   // The local address must be in Indore (district Indore): the city is fixed, with a hint for students from elsewhere.
   await expect(page.getByRole('heading', { name: 'Local address in Indore' })).toBeVisible();
@@ -120,6 +121,7 @@ test('after a student registration the account is reloaded: no My Family, and no
   await page.locator('#reg-dob').fill('2004-06-01');
   await page.locator('#reg-education').fill('B.Com.');
   await page.locator('#reg-first').click();
+  await page.locator('#reg-blood').selectOption('O+');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.locator('#reg-area').fill('Palasia');
   await page.locator('#reg-address').fill('12 Hostel Road');

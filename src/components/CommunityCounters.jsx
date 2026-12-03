@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, HeartHandshake, House } from "lucide-react";
+import { GraduationCap, House, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
 // Live community counts at the top of the home page. They come from GET /stats, which counts only
-// what an admin has approved (ACTIVE families and students, APPROVED Sagun Bandhan profiles), so a
+// what an admin has approved (ACTIVE families, their ACTIVE members and ACTIVE students), so a
 // new registration shows up here once it is approved. Refreshed every minute and whenever the
 // visitor comes back to the tab.
 const REFRESH_MS = 60_000;
@@ -15,20 +15,20 @@ const copy = {
     note: "Approved registrations · updated live",
     families: "Families",
     students: "Students",
-    sagun: "Shagun Bandhan",
+    members: "Family Members",
     familiesCta: "Register your family",
     studentsCta: "Student registration",
-    sagunCta: "Explore Shagun Bandhan",
+    membersCta: "Join with your family",
   },
   hi: {
     heading: "पंजीकृत सदस्य",
     note: "स्वीकृत पंजीकरण · लाइव अपडेट",
     families: "परिवार",
     students: "विद्यार्थी",
-    sagun: "शगुन बंधन",
+    members: "परिवार सदस्य",
     familiesCta: "परिवार पंजीकरण करें",
     studentsCta: "विद्यार्थी पंजीकरण",
-    sagunCta: "शगुन बंधन देखें",
+    membersCta: "अपने परिवार के साथ जुड़ें",
   },
 };
 
@@ -127,7 +127,7 @@ export default function CommunityCounters({ lang }) {
   const items = [
     { key: "families", icon: House, value: stats?.families, label: t.families, cta: t.familiesCta, to: "/register", accent: ["#fbbf24", "#c2410c"] },
     { key: "students", icon: GraduationCap, value: stats?.students, label: t.students, cta: t.studentsCta, to: "/student-register", accent: ["#818cf8", "#3730a3"] },
-    { key: "sagun", icon: HeartHandshake, value: stats?.sagunProfiles, label: t.sagun, cta: t.sagunCta, to: "/sagun", accent: ["#fb7185", "#9f1239"] },
+    { key: "members", icon: Users, value: stats?.members, label: t.members, cta: t.membersCta, to: "/register", accent: ["#fb7185", "#9f1239"] },
   ];
 
   return (

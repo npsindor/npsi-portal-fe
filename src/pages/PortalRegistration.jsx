@@ -14,15 +14,18 @@ import CreatableCombobox from "@/components/CreatableCombobox";
 import { INDORE_AREAS, mergeOptions } from "@/lib/native-places";
 import VillageCombobox from "@/components/VillageCombobox";
 import { indiaToday } from "@/lib/dates";
+import { sanitizeMobile } from "@/lib/mobile";
+import FieldError, { focusFirstError } from "@/components/ui/field-error";
 import { isSchoolClass, MARITAL_STATUSES, optionLabel, STUDENT_COURSES } from "@/lib/member-options";
 import BloodGroupSelect from "@/components/blood/BloodGroupSelect";
 
-const CITIES = ["Indore", "Ujjain", "Dewas", "Other"];
+// Current address cities (the server takes the same list).
+const CITIES = ["Indore", "Ujjain", "Dewas", "Ratlam", "Mandsaur", "Khandwa", "Dhar", "Burhanpur", "Bhopal", "Pune", "Bangalore", "Mumbai", "Hyderabad", "Noida", "Delhi", "Other"];
 // Student registration: the local address must be in Indore (district Indore), checked by the server too.
 const STUDENT_CITY = "Indore";
 const GENDERS = ["Male", "Female", "Other"];
 const OTHER = "__other__";
-const EMPTY = { firstName: "", lastName: "", gender: "", dob: "", maritalStatus: "", education: "", bloodGroup: "", city: "Indore", area: "", address: "", pincode: "", nativeVillage: "" };
+const EMPTY = { firstName: "", lastName: "", gender: "", dob: "", maritalStatus: "", anniversaryDate: "", education: "", bloodGroup: "", becomeDonor: false, mobile: "", city: "Indore", area: "", address: "", pincode: "", nativeVillage: "" };
 const STEP_KEYS = ["stepDetails", "stepAddress", "stepPayment", "stepReview"];
 const today = () => indiaToday();
 // Same rules as the server: before today, at most 120 years ago, at least 18 years old (member and student:
@@ -89,7 +92,9 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
   // A resubmission keeps its own type; a new registration uses the page's type (?type=student → STUDENT, ₹100).
   const type = initial?.type || regType;
   const student = type === "STUDENT";
-  const { refreshUser } = useAuth();
+  const { refreshUser, user } = useAuth();
+  // An email sign-up has no mobile on the account: the form asks for the registration's contact number.
+  const needsMobile = !/^[6-9]\d{9}$/.test(String(user?.phone || "").replace(/\D/g, "").slice(-10));
   // A student registers with their local Indore address (district Indore); an older one elsewhere is entered again.
   const [form, setForm] = useState(() => {
     const start = { ...EMPTY, ...(initial?.form || {}) };
@@ -105,7 +110,12 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
   const needsNewScreenshot = !editing || initial?.payment?.status === "REJECTED" || !initial?.payment;
-  const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
+  // Field errors, shown under each field: set on Next / Submit, a field's message goes away once it is changed.
+  const [errors, setErrors] = useState({});
+  const set = (key) => (value) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
+  };
 
   useEffect(() => {
     if (form.city === "Other") {
@@ -119,6 +129,42 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
   useEffect(() => () => screenshot?.preview && URL.revokeObjectURL(screenshot.preview), [screenshot]);
 
   const amount = FEES[type] || 0;
+  // The problems on one step, field by field (key → message), in the order of the form.
+  const stepErrors = (index) => {
+    const e = {};
+    if (index === 0) {
+      if (!form.firstName.trim()) e.firstName = t.errFirstName;
+      if (!form.lastName.trim()) e.lastName = t.errLastName;
+      if (!form.gender) e.gender = t.errGender;
+      if (!validDob(form.dob, type)) e.dob = form.dob ? t[`dobRule${type}`] : t.errDob;
+      if (type === "STUDENT") {
+        if (!form.education.trim()) e.education = t.errEducation;
+        else if (isSchoolClass(form.education)) e.education = t.educationAfter12;
+      } else if (!form.maritalStatus) e.maritalStatus = t.errMarital;
+      else if (form.maritalStatus === "MARRIED" && form.anniversaryDate && (form.anniversaryDate > today() || form.anniversaryDate < "1900-01-01"))
+        e.anniversaryDate = t.errAnniversary;
+      else if (form.maritalStatus === "MARRIED" && form.anniversaryDate && form.dob && form.anniversaryDate < form.dob) e.anniversaryDate = t.errAnniversaryBeforeDob;
+      if (!form.bloodGroup) e.bloodGroup = t.errBloodGroup;
+      if (needsMobile && !/^[6-9]\d{9}$/.test(form.mobile)) e.mobile = t.errMobile;
+    }
+    if (index === 1) {
+      if (student ? form.city !== STUDENT_CITY : !form.city) e.city = t.errCity;
+      if (!form.area.trim()) e.area = t.errArea;
+      if (!form.address.trim()) e.address = t.errAddress;
+      if (!/^[1-9]\d{5}$/.test(form.pincode)) e.pincode = t.errPincode;
+      if (!form.nativeVillage.trim()) e.nativeVillage = t.errVillage;
+    }
+    if (index === 2 && needsNewScreenshot && !screenshot?.fileId) e.screenshot = t.screenshotNeeded;
+    if (index === 3 && !agree) e.agree = t.errAgree;
+    return e;
+  };
+  const FIELD_IDS = { firstName: "reg-first", lastName: "reg-last", gender: "reg-gender", dob: "reg-dob", education: "reg-education", maritalStatus: "reg-marital", anniversaryDate: "reg-anniversary", bloodGroup: "reg-blood", mobile: "reg-mobile", city: "reg-city", area: "reg-area", address: "reg-address", pincode: "reg-pincode", nativeVillage: "reg-village", screenshot: "reg-screenshot", agree: "reg-agree" };
+  const showErrors = (found) => {
+    setErrors(found);
+    focusFirstError(Object.keys(found).map((key) => FIELD_IDS[key]));
+  };
+  const err = (key) => <FieldError id={`${FIELD_IDS[key]}-error`} message={errors[key]} />;
+  const bad = (key) => (errors[key] ? " field-invalid" : "");
   const validStep = (index) => {
     if (index === 0)
       return (
@@ -126,7 +172,9 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
         form.lastName.trim() &&
         form.gender &&
         validDob(form.dob, type) &&
-        (type === "STUDENT" ? form.education.trim() && !isSchoolClass(form.education) : form.maritalStatus)
+        (type === "STUDENT" ? form.education.trim() && !isSchoolClass(form.education) : form.maritalStatus) &&
+        form.bloodGroup &&
+        (!needsMobile || /^[6-9]\d{9}$/.test(form.mobile))
       );
     if (index === 1) return (student ? form.city === STUDENT_CITY : form.city) && form.area.trim() && form.address.trim() && /^[1-9]\d{5}$/.test(form.pincode) && form.nativeVillage.trim();
     if (index === 2) return !needsNewScreenshot || screenshot?.fileId;
@@ -142,6 +190,7 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
     try {
       const { fileId } = await base44.registrations.uploadScreenshot(file);
       setScreenshot({ fileId, preview: URL.createObjectURL(file) });
+      setErrors((current) => ({ ...current, screenshot: undefined }));
     } catch (err) {
       setError(translateError(err.message, lang));
     } finally {
@@ -152,11 +201,16 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
   const submit = async (e) => {
     e.preventDefault();
     setError("");
+    const found = stepErrors(3);
+    if (Object.keys(found).length) return showErrors(found);
     setBusy(true);
     try {
-      const { maritalStatus, education, ...rest } = form;
-      const extra = type === "STUDENT" ? { education: education.trim() } : { maritalStatus };
-      const body = { type, ...rest, ...extra, bloodGroup: rest.bloodGroup || undefined, screenshotFileId: screenshot?.fileId || undefined, utr: utr.trim() || undefined, lang };
+      const { maritalStatus, education, anniversaryDate, ...rest } = form;
+      // The anniversary only for a married applicant (optional).
+      const extra =
+        type === "STUDENT" ? { education: education.trim() } : { maritalStatus, anniversaryDate: maritalStatus === "MARRIED" ? anniversaryDate || null : null };
+      const { mobile, ...fields } = rest;
+      const body = { type, ...fields, ...extra, ...(needsMobile ? { mobile } : {}), becomeDonor: Boolean(rest.becomeDonor), screenshotFileId: screenshot?.fileId || undefined, utr: utr.trim() || undefined, lang };
       const result = editing ? await base44.registrations.resubmit(initial.id, body) : await base44.registrations.submit(body);
       setDone(result);
       // The account is now a Student / Family Member account: reload it so the menu shows that portal's pages.
@@ -206,17 +260,19 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
       <div className="mt-5 space-y-4">
         {step === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+            <div className={`space-y-2${bad("firstName")}`}>
               <Label htmlFor="reg-first">{t.firstName} *</Label>
-              <Input id="reg-first" className="h-11" autoComplete="given-name" maxLength={100} value={form.firstName} onChange={(e) => set("firstName")(e.target.value)} required />
+              <Input id="reg-first" className="h-11" autoComplete="given-name" maxLength={100} value={form.firstName} onChange={(e) => set("firstName")(e.target.value)} aria-invalid={Boolean(errors.firstName)} aria-describedby={errors.firstName ? "reg-first-error" : undefined} required />
+              {err("firstName")}
             </div>
-            <div className="space-y-2">
+            <div className={`space-y-2${bad("lastName")}`}>
               <Label htmlFor="reg-last">{t.lastName} *</Label>
-              <Input id="reg-last" className="h-11" autoComplete="family-name" maxLength={100} value={form.lastName} onChange={(e) => set("lastName")(e.target.value)} required />
+              <Input id="reg-last" className="h-11" autoComplete="family-name" maxLength={100} value={form.lastName} onChange={(e) => set("lastName")(e.target.value)} aria-invalid={Boolean(errors.lastName)} aria-describedby={errors.lastName ? "reg-last-error" : undefined} required />
+              {err("lastName")}
             </div>
-            <div className="space-y-2">
+            <div className={`space-y-2${bad("gender")}`}>
               <Label htmlFor="reg-gender">{t.gender} *</Label>
-              <select id="reg-gender" className={field} value={form.gender} onChange={(e) => set("gender")(e.target.value)} required>
+              <select id="reg-gender" className={field} value={form.gender} onChange={(e) => set("gender")(e.target.value)} aria-invalid={Boolean(errors.gender)} required>
                 <option value="">{t.select}</option>
                 {GENDERS.map((g) => (
                   <option key={g} value={g}>
@@ -224,8 +280,9 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                   </option>
                 ))}
               </select>
+              {err("gender")}
             </div>
-            <div className="space-y-2">
+            <div className={`space-y-2${bad("dob")}`}>
               <Label htmlFor="reg-dob">{t.dob} *</Label>
               <Input
                 id="reg-dob"
@@ -235,15 +292,18 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                 min={yearsAgo(120)}
                 value={form.dob}
                 onChange={(e) => set("dob")(e.target.value)}
-                aria-describedby="reg-dob-rule"
+                aria-describedby={errors.dob ? "reg-dob-error" : "reg-dob-rule"}
+                aria-invalid={Boolean(errors.dob)}
                 required
               />
-              <p id="reg-dob-rule" className={`text-xs ${form.dob && !validDob(form.dob, type) ? "text-destructive" : "text-muted-foreground"}`}>
-                {t[`dobRule${type}`]}
-              </p>
+              {errors.dob ? err("dob") : (
+                <p id="reg-dob-rule" className={`text-xs ${form.dob && !validDob(form.dob, type) ? "text-destructive" : "text-muted-foreground"}`}>
+                  {t[`dobRule${type}`]}
+                </p>
+              )}
             </div>
             {type === "STUDENT" ? (
-              <div className="sm:col-span-2">
+              <div className={`sm:col-span-2${bad("education")}`}>
                 <CreatableCombobox
                   id="reg-education"
                   label={t.education}
@@ -253,14 +313,16 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                   lang={lang}
                   t={t}
                 />
-                <p className={`mt-1 text-xs ${isSchoolClass(form.education) ? "text-destructive" : "text-muted-foreground"}`} role={isSchoolClass(form.education) ? "alert" : undefined}>
-                  {isSchoolClass(form.education) ? t.educationAfter12 : t.educationHint}
-                </p>
+                {errors.education ? err("education") : (
+                  <p className={`mt-1 text-xs ${isSchoolClass(form.education) ? "text-destructive" : "text-muted-foreground"}`} role={isSchoolClass(form.education) ? "alert" : undefined}>
+                    {isSchoolClass(form.education) ? t.educationAfter12 : t.educationHint}
+                  </p>
+                )}
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className={`space-y-2${bad("maritalStatus")}`}>
                 <Label htmlFor="reg-marital">{t.maritalStatus} *</Label>
-                <select id="reg-marital" className={field} value={form.maritalStatus} onChange={(e) => set("maritalStatus")(e.target.value)} required>
+                <select id="reg-marital" className={field} value={form.maritalStatus} onChange={(e) => set("maritalStatus")(e.target.value)} aria-invalid={Boolean(errors.maritalStatus)} required>
                   <option value="">{t.select}</option>
                   {MARITAL_STATUSES.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -268,13 +330,38 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                     </option>
                   ))}
                 </select>
+                {err("maritalStatus")}
               </div>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="reg-blood">{t.bloodGroup}</Label>
-              <BloodGroupSelect id="reg-blood" value={form.bloodGroup || ""} onChange={set("bloodGroup")} placeholder={t.bloodGroupUnknown} aria-describedby="reg-blood-hint" className="rounded-xl" />
-              <p id="reg-blood-hint" className="text-xs text-muted-foreground">{t.bloodGroupHint}</p>
+            {type !== "STUDENT" && form.maritalStatus === "MARRIED" && (
+              <div className={`space-y-2${bad("anniversaryDate")}`}>
+                <Label htmlFor="reg-anniversary">{t.anniversaryDate}</Label>
+                <Input id="reg-anniversary" className="h-11" type="date" min={form.dob || "1900-01-01"} max={today()} value={form.anniversaryDate || ""}
+                  onChange={(e) => set("anniversaryDate")(e.target.value)} aria-invalid={Boolean(errors.anniversaryDate)} />
+                {errors.anniversaryDate ? err("anniversaryDate") : <p className="text-xs text-muted-foreground">{t.anniversaryHint}</p>}
+              </div>
+            )}
+            <div className={`space-y-2${bad("bloodGroup")}`}>
+              <Label htmlFor="reg-blood">{t.bloodGroup} *</Label>
+              <BloodGroupSelect id="reg-blood" value={form.bloodGroup || ""} onChange={set("bloodGroup")} placeholder={t.select} aria-describedby="reg-blood-hint" aria-invalid={Boolean(errors.bloodGroup)} className="rounded-xl" required />
+              {errors.bloodGroup ? err("bloodGroup") : <p id="reg-blood-hint" className="text-xs text-muted-foreground">{t.bloodGroupHint}</p>}
             </div>
+            {needsMobile && (
+              <div className={`space-y-2${bad("mobile")}`}>
+                <Label htmlFor="reg-mobile">{t.mobile} *</Label>
+                <Input id="reg-mobile" className="h-11" type="tel" inputMode="numeric" autoComplete="tel" maxLength={16} placeholder="9876543210"
+                  value={form.mobile} onChange={(e) => set("mobile")(sanitizeMobile(e.target.value))} aria-invalid={Boolean(errors.mobile)} required />
+                {errors.mobile ? err("mobile") : <p className="text-xs text-muted-foreground">{t.regMobileHint}</p>}
+              </div>
+            )}
+            {/* Optional: on approval the applicant joins the Blood Donor list with only their name and mobile. */}
+            <label htmlFor="reg-donor" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/60 p-3 text-sm dark:border-red-900 dark:bg-red-950/30 sm:col-span-2">
+              <input id="reg-donor" type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={Boolean(form.becomeDonor)} onChange={(e) => set("becomeDonor")(e.target.checked)} />
+              <span>
+                <span className="font-semibold text-foreground">🩸 {t.becomeDonor}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{t.becomeDonorHint}</span>
+              </span>
+            </label>
           </div>
         )}
 
@@ -283,7 +370,7 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
             <h3 className="font-semibold">{student ? t.localAddressIndore : t.currentAddress}</h3>
             {student && <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">{t.studentIndoreHint}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
+              <div className={`space-y-2${bad("city")}`}>
                 <Label htmlFor="reg-city">{t.city} *</Label>
                 <select
                   id="reg-city"
@@ -300,7 +387,9 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                     </option>
                   ))}
                 </select>
+                {err("city")}
               </div>
+              <div className={bad("area").trim() || undefined}>
               <CreatableCombobox
                 key={`area-${form.city}`}
                 id="reg-area"
@@ -312,10 +401,14 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                 t={t}
                 autoComplete="address-level3"
               />
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="reg-address">{t.address} *</Label>
-                <Input id="reg-address" className="h-11" autoComplete="street-address" maxLength={500} value={form.address} onChange={(e) => set("address")(e.target.value)} required />
+              {err("area")}
               </div>
+              <div className={`space-y-2 sm:col-span-2${bad("address")}`}>
+                <Label htmlFor="reg-address">{t.address} *</Label>
+                <Input id="reg-address" className="h-11" autoComplete="street-address" maxLength={500} value={form.address} onChange={(e) => set("address")(e.target.value)} aria-invalid={Boolean(errors.address)} required />
+                {err("address")}
+              </div>
+              <div className={bad("pincode").trim() || undefined}>
               <ListOrText
                 key={`pin-${form.city}`}
                 id="reg-pincode"
@@ -331,9 +424,14 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                 maxLength={6}
                 autoComplete="postal-code"
               />
+              {err("pincode")}
+              </div>
             </div>
             <h3 className="pt-2 font-semibold">{t.nativeAddress}</h3>
-            <VillageCombobox id="reg-village" label={t.nativeVillage} value={form.nativeVillage} onChange={set("nativeVillage")} lang={lang} required />
+            <div className={bad("nativeVillage").trim() || undefined}>
+              <VillageCombobox id="reg-village" label={t.nativeVillage} value={form.nativeVillage} onChange={set("nativeVillage")} lang={lang} required />
+              {err("nativeVillage")}
+            </div>
           </>
         )}
 
@@ -355,7 +453,7 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
             <div className="space-y-4">
               <p className="rounded-xl bg-primary/5 p-3 text-sm">{fill(t.payHow, { amount })}</p>
               {editing && !needsNewScreenshot && <p className="text-sm text-muted-foreground">{t.uploaded} ✓</p>}
-              <div className="space-y-2">
+              <div className={`space-y-2${bad("screenshot")}`}>
                 <Label htmlFor="reg-screenshot">
                   {t.screenshot} {needsNewScreenshot ? "*" : ""}
                 </Label>
@@ -371,6 +469,7 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                   <span>{busy ? t.uploading : screenshot ? `${t.uploaded} · ${t.replace}` : t.screenshotHint}</span>
                 </label>
                 <input id="reg-screenshot" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
+                {err("screenshot")}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="reg-utr">{t.utr}</Label>
@@ -390,7 +489,10 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                 [t.gender, t[form.gender]],
                 [t.dob, form.dob],
                 type === "STUDENT" ? [t.education, form.education] : [t.maritalStatus, optionLabel(MARITAL_STATUSES, form.maritalStatus, lang)],
-                [t.bloodGroup, form.bloodGroup || t.bloodGroupUnknown],
+                ...(type !== "STUDENT" && form.maritalStatus === "MARRIED" && form.anniversaryDate ? [[t.anniversaryDate, form.anniversaryDate]] : []),
+                [t.bloodGroup, form.bloodGroup],
+                ...(needsMobile ? [[t.mobile, form.mobile]] : []),
+                [t.becomeDonorShort, form.becomeDonor ? t.yes : t.no],
                 [t.currentAddress, `${form.address}, ${form.area}, ${form.city === "Other" ? t.OtherCity : t[form.city]} - ${form.pincode}`],
                 [t.nativeVillage, form.nativeVillage],
                 [t.payment, `₹${amount}${utr ? ` · UTR ${utr}` : ""}`],
@@ -402,9 +504,10 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
               ))}
             </dl>
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} required />
+              <input id="reg-agree" type="checkbox" className="mt-1" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErrors((c) => ({ ...c, agree: undefined })); }} required />
               <span>{t.declaration}</span>
             </label>
+            {err("agree")}
           </div>
         )}
       </div>
@@ -419,16 +522,19 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
             disabled={busy}
             onClick={() => {
               setError("");
-              if (validStep(step)) return setStep((s) => s + 1);
-              const invalid = document.querySelector("#registration-wizard :invalid");
-              if (invalid) invalid.reportValidity();
-              else setError(step === 2 ? t.screenshotNeeded : t.fillRequired);
+              const found = stepErrors(step);
+              if (!Object.keys(found).length && validStep(step)) {
+                setErrors({});
+                return setStep((s) => s + 1);
+              }
+              if (Object.keys(found).length) showErrors(found);
+              else setError(t.fillRequired);
             }}
           >
             {t.next}
           </Button>
         ) : (
-          <Button type="submit" disabled={busy || !agree}>
+          <Button type="submit" disabled={busy}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {busy ? t.submitting : editing ? t.resubmit : t.submit}
           </Button>
@@ -533,7 +639,7 @@ export default function PortalRegistration() {
         <p className="text-sm text-muted-foreground">{t.regSub}</p>
       </div>
       {state.data?.completion && <ProfileCompletionCard completion={state.data.completion} compact />}
-      <VerifyMobileCard user={user} onVerified={checkUserAuth} />
+      <VerifyMobileCard user={user} onVerified={checkUserAuth} dismissible />
       {state.loading && <p role="status">{t.loading}</p>}
       {state.error && (
         <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">

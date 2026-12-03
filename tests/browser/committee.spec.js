@@ -10,7 +10,7 @@ const profiles = [
   ['Shri Ramchandra Ji Patidar', 'श्री रामचन्द्र जी पाटीदार'],
 ].map(([nameEn, nameHi], index) => ({ id: `member-${index}`, nameEn, nameHi, photoUrl: null, displayOrder: index + 1, active: true }));
 
-for (const [width, columns] of [[390, 1], [768, 2], [1440, 3]]) {
+for (const [width, columns] of [[390, 1], [768, 2], [1024, 4], [1440, 4]]) {
   test(`senior committee shows six real-data placeholders in ${columns} columns at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN, 'GET /senior-discipline-committee': profiles });

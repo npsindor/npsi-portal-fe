@@ -34,7 +34,45 @@ export const ADMIN_AREAS = [
     descEn: 'See families and approve the members a family head added.',
     descHi: 'परिवार देखें और परिवार प्रमुख द्वारा जोड़े गए सदस्यों को स्वीकृत करें।',
   },
+  // Website content: one admin page each; add, edit, hide and delete its content (no village limit).
+  {
+    key: 'HOME_HIGHLIGHTS',
+    path: '/admin/home-highlights',
+    content: true,
+    en: 'Ads & home page slider',
+    hi: 'विज्ञापन और होम पेज स्लाइडर',
+    descEn: 'Add, edit, hide or delete the home page ads ("Advertisements & sponsors") and highlight slides.',
+    descHi: 'होम पेज के विज्ञापन ("विज्ञापन और प्रायोजक") और झलक स्लाइड जोड़ें, बदलें, छिपाएँ या हटाएँ।',
+  },
+  {
+    key: 'PAGE_CONTENT',
+    path: '/admin/page-content',
+    content: true,
+    en: 'Page content',
+    hi: 'पेज सामग्री',
+    descEn: 'Edit the text and items of the public menu pages (Page Content).',
+    descHi: 'सार्वजनिक मेनू पेजों का टेक्स्ट और सामग्री बदलें (पेज सामग्री)।',
+  },
+  {
+    key: 'NEWS',
+    path: '/admin/news',
+    content: true,
+    en: 'News & announcements',
+    hi: 'समाचार और सूचनाएँ',
+    descEn: 'Publish, edit, hide or delete news and announcements.',
+    descHi: 'समाचार और सूचनाएँ प्रकाशित करें, बदलें, छिपाएँ या हटाएँ।',
+  },
+  {
+    key: 'COMMUNITY_SERVICES',
+    path: '/admin/community-services',
+    content: true,
+    en: 'Community Services posts',
+    hi: 'सामुदायिक सेवाएँ पोस्ट',
+    descEn: 'Add, edit, hide or delete the posts on the Community Services page.',
+    descHi: 'सामुदायिक सेवाएँ पेज की पोस्ट जोड़ें, बदलें, छिपाएँ या हटाएँ।',
+  },
 ];
+export const isContentArea = (key) => Boolean(ADMIN_AREAS.find((area) => area.key === key)?.content);
 
 export const isSuperAdmin = (user) => user?.role === 'admin';
 export const hasAdminAccess = (user) => isSuperAdmin(user) || Boolean(user?.adminAccess?.areas?.length);

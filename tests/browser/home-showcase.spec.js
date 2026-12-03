@@ -137,3 +137,35 @@ test('admins add highlight slides from the admin panel', async ({ page }) => {
   expect(sent).toMatchObject({ slider: 'MEDIA', mediaType: 'VIDEO', mediaUrl: 'https://youtu.be/dQw4w9WgXcQ', sponsored: true, title: 'Sammelan highlights', titleHi: 'सम्मेलन की झलक', startDate: null, endDate: null });
   expect(calls.length).toBeGreaterThan(0);
 });
+
+test('a built-in ad an admin hid is left out of the home page ad slider', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
+  await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN, 'GET /home-highlights/hidden-media': { urls: ['/advertising/ad1.jpg'] } });
+  await page.goto('/');
+  const media = page.locator('#showcase');
+  await expect(media.locator('img[src="/advertising/ad2.jpg"]')).toHaveCount(1);
+  await expect(media.locator('img[src="/advertising/ad1.jpg"]')).toHaveCount(0);
+});
+
+test('a logged-in admin sees the home page sliders like everyone: no hidden or expired slides', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('pss_lang', 'en'));
+  const base = { slider: 'TEXT', mediaType: 'TEXT', sponsored: false, mediaUrl: null, linkUrl: null, ctaLabel: null, sortOrder: 1, startDate: null, endDate: null };
+  await mockApi(page, {
+    'GET /auth/me': { id: 'u-admin', email: 'admin@example.com', fullName: 'Admin', phone: null, role: 'admin', photoUrl: null },
+    'GET /home-highlights': [
+      { ...base, id: 't1', title: 'Shown slide', active: true },
+      { ...base, id: 't2', title: 'Hidden slide', active: false },
+      { ...base, id: 't3', title: 'Expired slide', active: true, endDate: '2020-01-01' },
+      { ...base, id: 'm1', slider: 'MEDIA', mediaType: 'IMAGE', title: 'Hidden ad', mediaUrl: '/advertising/ad1.jpg', sponsored: true, active: false },
+    ],
+    'GET /home-highlights/hidden-media': { urls: ['/advertising/ad1.jpg'] },
+  });
+  await page.goto('/');
+  const showcase = page.locator('#showcase');
+  await expect(showcase).toContainText('Shown slide');
+  await expect(showcase).not.toContainText('Hidden slide');
+  await expect(showcase).not.toContainText('Expired slide');
+  await expect(showcase.locator('img[src="/advertising/ad1.jpg"]')).toHaveCount(0);
+});

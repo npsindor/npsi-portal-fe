@@ -95,6 +95,7 @@ export default function AdminBirthdayWishes() {
   const exportColumns = [
     { key: "createdAt", label: t.thDate },
     { key: "recipientName", label: t.thRecipient },
+    { key: "occasion", label: "Occasion" },
     { key: "recipientMembershipId", label: "Member ID" },
     { key: "recipientFamilyId", label: "Family ID" },
     { key: "senderName", label: t.thSender },
@@ -152,6 +153,7 @@ export default function AdminBirthdayWishes() {
               <tr key={w.id} className={`border-b border-border align-top last:border-0 ${w.moderationStatus === "HIDDEN" ? "bg-muted/40 opacity-75" : "hover:bg-muted/30"}`}>
                 <td className="px-4 py-3">
                   <div className="font-medium text-foreground">{w.recipientName || "—"}</div>
+                  {w.occasion === "ANNIVERSARY" && <div className="text-[11px] font-semibold text-maroon">💐 {lang === "hi" ? "विवाह वर्षगांठ" : "Anniversary"}</div>}
                   <div className="font-mono text-[11px] text-muted-foreground">{w.recipientMembershipId || w.recipientMemberId} · {w.recipientFamilyId}</div>
                 </td>
                 <td className="px-4 py-3">

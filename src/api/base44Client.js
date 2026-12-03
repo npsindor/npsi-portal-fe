@@ -31,6 +31,10 @@ export const apiFetch = async (url, options) => {
 };
 
 const request = async (path, options = {}) => {
+  // Any change (add / edit / remove a member, transfers, home visibility…) may change "my family": the next read
+  // fetches it fresh instead of reusing the one shared from the last second (which showed the old data after a quick save).
+  const writes = options.method && options.method.toUpperCase() !== 'GET';
+  if (writes) forgetMyFamily();
   const response = await apiFetch(`${localApiBaseUrl}${path}`, {
     credentials: 'include',
     headers: {
@@ -47,6 +51,7 @@ const request = async (path, options = {}) => {
     throw error;
   }
 
+  if (writes) forgetMyFamily();
   return response.status === 204 ? null : response.json();
 };
 
@@ -95,6 +100,10 @@ const uploadPublicFile = async ({ file }) => {
 // later fetches fresh, so changes to the family show up as before.
 let myFamilyRequest = null;
 let myFamilyAt = 0;
+function forgetMyFamily() {
+  myFamilyRequest = null;
+  myFamilyAt = 0;
+}
 const sharedMyFamily = () => {
   if (myFamilyRequest && Date.now() - myFamilyAt < 1000) return myFamilyRequest;
   myFamilyAt = Date.now();
@@ -340,6 +349,8 @@ export const base44 = {
   // Homepage "Community highlights" slides. The public gets live slides; an admin session gets all of them.
   homeHighlights: {
     list: (slider) => request(slider ? `${API.homeHighlights}?${new URLSearchParams({ slider })}` : API.homeHighlights),
+    // Built-in ad images (/advertising/…) an admin switched off: { urls }.
+    hiddenMedia: () => request(`${API.homeHighlights}/hidden-media`),
     create: (data) => request(API.homeHighlights, { method: 'POST', body: JSON.stringify(data) }),
     update: (id, data) => request(API.homeHighlight(id), { method: 'PATCH', body: JSON.stringify(data) }),
     remove: (id) => request(API.homeHighlight(id), { method: 'DELETE' }),

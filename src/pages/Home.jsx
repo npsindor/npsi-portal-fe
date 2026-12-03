@@ -100,6 +100,8 @@ export default function Home() {
   const { isPageVisible, isSectionVisible } = useSiteVisibility();
   // "Get started" shares its row with "Today Birthday" (Admin → Page visibility can switch either off).
   const birthdays = isSectionVisible("birthdays");
+  const anniversaries = isSectionVisible("anniversaries");
+  const sideColumn = birthdays || anniversaries;
   const importantServices = [
     { icon: UserPlus, title: t("home.service1t"), desc: t("home.service1d"), cta: t("home.serviceCta"), to: "/register" },
     { icon: GraduationCap, title: t("home.service2t"), desc: t("home.service2d"), cta: t("home.serviceCta"), to: "/student-register" },
@@ -163,7 +165,7 @@ export default function Home() {
 
         <HomeSection id="getStarted">
         <section className="border-y border-gold/20 bg-background">
-          <div className={`mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 sm:py-16 ${birthdays ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+          <div className={`mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 sm:py-16 ${sideColumn ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
             <div className="min-w-0">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -172,7 +174,7 @@ export default function Home() {
                 <p className="mt-2 text-sm text-muted-foreground">{t("home.servicesSub")}</p>
               </div>
             </div>
-            <div className={`mt-8 grid gap-4 sm:grid-cols-2 ${birthdays ? "" : "lg:grid-cols-4"}`}>
+            <div className={`mt-8 grid gap-4 sm:grid-cols-2 ${sideColumn ? "" : "lg:grid-cols-4"}`}>
               {importantServices.filter((service) => isPageVisible(service.to)).slice(0, 4).map((service) => (
                 <Link key={service.to} to={service.to} className="tap-press group premium-card flex min-h-48 flex-col p-5 transition hover:-translate-y-1 hover:border-gold/60 hover:shadow-lg sm:p-6">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-maroon text-gold transition group-hover:bg-gold group-hover:text-maroon"><service.icon className="h-5 w-5" /></span>
@@ -183,7 +185,12 @@ export default function Home() {
               ))}
             </div>
             </div>
-            {birthdays && <TodayBirthdays />}
+            {sideColumn && (
+              <div className="flex min-w-0 flex-col gap-6">
+                {birthdays && <TodayBirthdays />}
+                {anniversaries && <TodayBirthdays occasion="ANNIVERSARY" />}
+              </div>
+            )}
           </div>
         </section>
         </HomeSection>

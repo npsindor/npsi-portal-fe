@@ -48,6 +48,8 @@ export const API = {
   myBirthdayWishes: `${API_PREFIX}/me/birthday-wishes`,
   // Admin → Birthday Greetings: the Sangathan's automatic birthday email / SMS.
   birthdayGreetings: `${API_PREFIX}/birthday-greetings`,
+  // Admin → Registration Certificates (super admin).
+  certificates: `${API_PREFIX}/certificates`,
   // Admin → Families → select-all "On website": show or hide many families on the home page in one request.
   familyHomeVisibility: `${API_PREFIX}/families/home-visibility`,
   // Super admin: every deletion (who, when, what, a copy of the record). Read only.
