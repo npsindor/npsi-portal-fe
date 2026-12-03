@@ -207,7 +207,7 @@ export default function AdminLayout() {
 
       <main className="md:pl-64">
         {/* Desktop topbar */}
-        <div className="sticky top-0 z-30 hidden items-center justify-between border-b border-gold/15 bg-card/80 px-8 py-3.5 backdrop-blur md:flex">
+        <div className="sticky top-0 z-30 hidden items-center justify-between border-b border-gold/15 bg-card/80 px-10 py-3.5 backdrop-blur md:flex">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" />
             {current?.label || t("admin.dashboard")}
@@ -219,7 +219,7 @@ export default function AdminLayout() {
             </span>
           </div>
         </div>
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="w-full px-4 py-6 sm:px-6 md:px-10">
           {!superAdmin && (
             <div role="note" className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-foreground">
               <span className="font-semibold">{lang === "hi" ? "आपकी एडमिन पहुँच:" : "Your admin access:"}</span>{" "}

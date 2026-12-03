@@ -157,3 +157,18 @@ test('admin event finance: a registered member fills the contribution and links 
   await page.getByRole('button', { name: /Save contribution|Add contribution/ }).first().click();
   await expect.poll(() => calls.find((call) => /POST \/event-finance\/.*contributions/.test(call.key))?.body).toMatchObject({ memberId: 'm-9', memberName: 'Kamal Patidar', familyId: 'NPSI-FAM-000009' });
 });
+
+test('admin pages use the full width next to the menu, 40px from each side, on every desktop size', async ({ page }) => {
+  await en(page);
+  await mockApi(page, { 'GET /auth/me': ADMIN });
+  for (const width of [1024, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/admin');
+    const sidebar = await page.locator('aside').first().boundingBox();
+    const content = await page.locator('main > div').nth(1).boundingBox();
+    expect(Math.round(content.x), `${width}px: starts right after the menu`).toBe(Math.round(sidebar.x + sidebar.width));
+    expect(Math.round(content.x + content.width), `${width}px: reaches the right edge`).toBe(width);
+    const padding = await page.locator('main > div').nth(1).evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight]);
+    expect(padding, `${width}px`).toEqual(['40px', '40px']);
+  }
+});

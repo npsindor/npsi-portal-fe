@@ -32,7 +32,7 @@ export default function SeniorDisciplineCommittee() {
       <h2 id="senior-discipline-title" className="mt-4 font-display text-2xl font-semibold leading-tight text-[#102A43] sm:text-3xl">{lang === "hi" ? "पीढ़ियों का मार्गदर्शन। भविष्य की प्रेरणा।" : "Guiding Generations. Inspiring Futures."}</h2>
       <div className="mx-auto mt-4 h-px w-20 bg-gradient-to-r from-transparent via-[#c6a45a] to-transparent" />
     </div>
-    {members.length > 0 ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">{members.map((member) => {
+    {members.length > 0 ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4 lg:gap-5">{members.map((member) => {
       const name = lang === "hi" ? member.nameHi : member.nameEn;
       const designation = lang === "hi" ? member.designationHi || member.designationEn : member.designationEn || member.designationHi;
       const introduction = lang === "hi" ? member.introductionHi || member.introductionEn : member.introductionEn || member.introductionHi;
