@@ -15,15 +15,17 @@ export const EDUCATION_LEVELS = [
   { value: "Post Graduate", en: "Post Graduate", hi: "स्नातकोत्तर" },
 ];
 
+// Alphabetical (owner, 2026-12-06); Farmer and Housewife are there for parents (Father / Mother) too.
 export const OCCUPATIONS = [
   { value: "Business", en: "Business", hi: "व्यापार" },
+  { value: "Doctor", en: "Doctor", hi: "डॉक्टर" },
+  { value: "Farmer", en: "Farmer", hi: "किसान" },
   { value: "Government Job", en: "Government Job", hi: "सरकारी नौकरी" },
+  { value: "Housewife", en: "Housewife", hi: "गृहिणी" },
   { value: "Private Job", en: "Private Job", hi: "प्राइवेट नौकरी" },
   { value: "Retired", en: "Retired", hi: "सेवानिवृत्त" },
-  { value: "Student", en: "Student", hi: "विद्यार्थी" },
   { value: "Shopkeeper", en: "Shopkeeper", hi: "दुकानदार" },
-  { value: "Doctor", en: "Doctor", hi: "डॉक्टर" },
-  { value: "Housewife", en: "Housewife", hi: "गृहिणी" },
+  { value: "Student", en: "Student", hi: "विद्यार्थी" },
 ];
 
 export const MARITAL_STATUSES = [

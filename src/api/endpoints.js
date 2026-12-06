@@ -91,6 +91,7 @@ export const API = {
     profileCompletion: `${API_PREFIX}/me/profile-completion`,
   },
   registrationPayments: `${API_PREFIX}/registration-payments`,
+  profileCompletions: `${API_PREFIX}/profile-completions`,
   // Super admin: correct (PATCH) or delete one registration payment.
   registrationPayment: (id) => `${API_PREFIX}/registration-payments/${encodeURIComponent(id)}`,
   registrationPaymentReview: (id) => `${API_PREFIX}/registration-payments/${encodeURIComponent(id)}/review`,

@@ -81,6 +81,7 @@ const TITLES = [
   ['/admin/birthday-greetings', 'Admin · Birthday Greetings', 'एडमिन · जन्मदिन बधाई संदेश'],
   ['/admin/certificates', 'Admin · Registration Certificates', 'एडमिन · पंजीकरण प्रमाणपत्र'],
   ['/admin/anniversaries', 'Admin · Anniversaries', 'एडमिन · विवाह वर्षगांठ'],
+  ['/admin/profile-completion', 'Admin · Profile Completion', 'एडमिन · प्रोफ़ाइल पूर्णता'],
   ['/admin/page-content', 'Admin · Page Content', 'एडमिन · पेज सामग्री'],
   ['/admin/settings', 'Admin · Settings', 'एडमिन · सेटिंग्स'],
 ];

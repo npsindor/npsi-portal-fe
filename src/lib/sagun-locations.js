@@ -3,26 +3,26 @@
 import { base44, apiFetch } from '@/api/base44Client';
 
 export const SAGUN_CITY_OPTIONS = [
-  { value: 'Indore', en: 'Indore', hi: 'इंदौर', district: 'Indore', pincode: '452001' },
-  { value: 'Dewas', en: 'Dewas', hi: 'देवास', district: 'Dewas', pincode: '455001' },
-  { value: 'Pithampur', en: 'Pithampur', hi: 'पीथमपुर', district: 'Dhar', pincode: '454775' },
-  { value: 'Ujjain', en: 'Ujjain', hi: 'उज्जैन', district: 'Ujjain', pincode: '456001' },
-  { value: 'Khargone', en: 'Khargone', hi: 'खरगोन', district: 'Khargone', pincode: '451001' },
+  { value: 'Indore', en: 'Indore', hi: 'इंदौर', district: 'Indore', pincode: '452001', pinned: true },
+  { value: 'Dewas', en: 'Dewas', hi: 'देवास', district: 'Dewas', pincode: '455001', pinned: true },
+  { value: 'Pithampur', en: 'Pithampur', hi: 'पीथमपुर', district: 'Dhar', pincode: '454775', pinned: true },
+  { value: 'Ujjain', en: 'Ujjain', hi: 'उज्जैन', district: 'Ujjain', pincode: '456001', pinned: true },
+  { value: 'Khargone', en: 'Khargone', hi: 'खरगोन', district: 'Khargone', pincode: '451001', pinned: true },
 ];
 
 export const KHARGONE_VILLAGE_OPTIONS = [
-  ['अघावन (टेमला)', 'Aghawan (Temla)'], ['अघावन-खेड़ी', 'Aghawan-Khedi'], ['अकावल्या', 'Akawalya'], ['आसनगांव', 'Asangaon'],
-  ['इदारतपुर (बड़ी छालपा)', 'Idaratpur (Badi Chhalpa)'], ['इच्छापुर', 'Ichhapur'], ['ऊन', 'Oon'], ['उबदी', 'Ubadi'],
-  ['कमोदवाड़ा', 'Kamodwada'], ['खेड़ी', 'Khedi'], ['खेड़ी खानपुरा', 'Khedi Khanpura'], ['घुघरी', 'Ghughri'], ['घोटिया', 'Ghotiya'],
-  ['घेगांव', 'Ghegaon'], ['गंधावड़ (चंदावड़)', 'Gandhawad (Chandawad)'], ['गवला', 'Gawala'], ['गांवसन', 'Gaonsan'], ['गोलवाड़ी', 'Golwadi'],
-  ['गोपालपुरा (नारायणपुरा)', 'Gopalpura (Narayanpura)'], ['छोटी छालपा', 'Chhoti Chhalpa'], ['जलज्योति', 'Jaljyoti'], ['टेमला', 'Temla'],
-  ['टेमरनी', 'Temarni'], ['डाबरी', 'Dabri'], ['डालका', 'Dalka'], ['डोंगरगांव', 'Dongargaon'], ['दसंगा', 'Dasanga'], ['दसनावाल', 'Dasnawal'],
-  ['देहरी (डेरी)', 'Dehri (Deri)'], ['दाभड (सुरपाला)', 'Dabhad (Surpala)'], ['नंदगांव-बगुद', 'Nandgaon-Bagud'], ['नंदगांव-रोड', 'Nandgaon-Road'],
-  ['केली', 'Keli'], ['पंधानिया', 'Pandhaniya'], ['पिपरी', 'Pipri'], ['पिपराटा', 'Piprata'], ['पोखर', 'Pokhar'], ['बंगवा', 'Bangwa'],
-  ['बनिहार', 'Banihar'], ['बलवाड़ी', 'Balwadi'], ['बेजापुरा', 'Bejapura'], ['बेगन्दी', 'Begandi'], ['मलतार', 'Maltar'], ['मेनगांव', 'Mengaon'],
-  ['मोठापुरा', 'Mothapura'], ['रजुर', 'Rajur'], ['रणगांव', 'Rangaon'], ['रमनगांव', 'Ramangaon'], ['रामपुरा', 'Rampura'],
-  ['रामपुर (बामखल)', 'Rampur (Bamkhal)'], ['लिक्खी', 'Likkhi'], ['लोनारा', 'Lonara'], ['सिनगुण', 'Singun'], ['सिंखेड़ा', 'Sinkheda'],
-  ['सोनतलाव', 'Sontalav'], ['सोनिपुरा', 'Sonipura'], ['सुरपाला', 'Surpala'], ['सेगांव', 'Segaon'], ['हतोला', 'Hatola'],
+  ['अघावन (टेमला)', 'Aghawan (Temla)'], ['अघावन-खेड़ी', 'Aghawan-Khedi'], ['अकावल्या', 'Akawalya'], ['आसनगांव', 'Asangaon'], ['बगवा', 'Bagwa'],
+  ['बलवाड़ी', 'Balwadi'], ['बंगवा', 'Bangwa'], ['बनिहार', 'Banihar'], ['बेगन्दी', 'Begandi'], ['बेजापुरा', 'Bejapura'],
+  ['छोटी छालपा', 'Chhoti Chhalpa'], ['दाभड (सुरपाला)', 'Dabhad (Surpala)'], ['डाबरी', 'Dabri'], ['डालका', 'Dalka'], ['दसंगा', 'Dasanga'],
+  ['दसनावाल', 'Dasnawal'], ['देहरी (डेरी)', 'Dehri (Deri)'], ['डोंगरगांव', 'Dongargoan'], ['गंधावड़ (चंदावड़)', 'Gandhawad (Chandawad)'], ['गवसन', 'Gavsan'],
+  ['गवला', 'Gawala'], ['घेगावा', 'Ghegawa'], ['घोटिया', 'Ghotiya'], ['घुघरी', 'Ghughari'], ['गोलवाड़ी', 'Golwadi'],
+  ['गोपालपुरा (नारायणपुरा)', 'Gopalpura (Narayanpura)'], ['हतोला', 'Hatola'], ['इच्छापुर', 'Ichhapur'], ['इदारतपुर (बड़ी छालपा)', 'Idaratpur (Badi Chhalpa)'], ['जलज्योति', 'Jaljyoti'],
+  ['कमोदवाड़ा', 'Kamodwada'], ['केली', 'Keli'], ['खेड़ी', 'Khedi'], ['खेड़ी खानपुरा', 'Khedi Khanpura'], ['लिक्खी', 'Likkhi'],
+  ['लोनारा', 'Lonara'], ['मलतार', 'Maltar'], ['मेनगांव', 'Mengoan'], ['मोठापुरा', 'Mothapura'], ['नंदगांव-बगुद', 'Nandgaon-Bagud'],
+  ['नंदगांव-रोड', 'Nandgaon-Road'], ['ऊन', 'Oon'], ['पंधानिया', 'Pandhaniya'], ['पिपराटा', 'Piprata'], ['पिपरी', 'Pipri'],
+  ['पोखर', 'Pokhar'], ['रजुर', 'Rajur'], ['रमनगांव', 'Ramangaon'], ['रामपुर (बामखल)', 'Rampur (Bamkhal)'], ['रामपुरा', 'Rampura'],
+  ['रणगांव', 'Rangaon'], ['सेगांव', 'Segaon'], ['सिनगुण', 'Singun'], ['सिंखेड़ा', 'Sinkheda'], ['सोनिपुरा', 'Sonipura'],
+  ['सोनतलाव', 'Sontalav'], ['सुरपाला', 'Surpala'], ['टेमरनी', 'Temarni'], ['टेमला', 'Temla'], ['उबदी', 'Ubadi'],
 ].map(([hi, en]) => ({ value: hi, en, hi, district: 'Khargone' }));
 
 export const SAGUN_LOCATION_OPTIONS = [...SAGUN_CITY_OPTIONS, ...KHARGONE_VILLAGE_OPTIONS];

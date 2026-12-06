@@ -321,6 +321,8 @@ export const base44 = {
     submit: (data) => request(API.me.registrations, { method: 'POST', body: JSON.stringify(data) }),
     resubmit: (id, data) => request(API.me.registration(id), { method: 'PUT', body: JSON.stringify(data) }),
     completion: () => request(API.me.profileCompletion),
+    // Super admin: every account's profile completion, lowest first.
+    allCompletions: () => request(API.profileCompletions),
     uploadScreenshot: async (file) => {
       const body = new FormData();
       body.append('file', file);

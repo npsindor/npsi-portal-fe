@@ -29,7 +29,7 @@ const codeFlow = async (page, { newAccount, account = { type: 'FAMILY', status: 
   await mockApi(page);
   await page.route('**/api/v1/auth/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
-    const body = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+    const body = ['POST', 'PATCH'].includes(route.request().method()) ? route.request().postDataJSON() : null;
     if (path.endsWith('/auth/login-codes')) { sent.code = body; return route.fulfill({ json: { ok: true, channel: 'SMS', expiresInSeconds: 600 } }); }
     if (path.endsWith('/auth/login-codes/verifications')) {
       sent.verify = body;
@@ -40,7 +40,20 @@ const codeFlow = async (page, { newAccount, account = { type: 'FAMILY', status: 
     if (path.endsWith('/auth/signups')) {
       sent.signup = body;
       me = { ...MEMBER, account: { type: 'NONE', status: 'NONE' } };
-      return route.fulfill({ status: 201, json: { user: MEMBER, account: { type: 'NONE', status: 'NONE' } } });
+      const emailCodeSent = body.verifiedWith === 'MOBILE' ? { emailCodeSent: true } : {};
+      return route.fulfill({ status: 201, json: { user: MEMBER, account: { type: 'NONE', status: 'NONE' }, ...emailCodeSent } });
+    }
+    if (path.endsWith('/auth/email-changes/confirmations')) {
+      sent.emailConfirm = body;
+      if (body.code !== '654321') return route.fulfill({ status: 400, json: { error: 'The code is incorrect.' } });
+      return route.fulfill({ json: { ...MEMBER, email: 'new@example.com' } });
+    }
+    if (path.endsWith('/auth/email-changes')) { sent.emailChange = body; return route.fulfill({ json: { ok: true, expiresInSeconds: 600 } }); }
+    if (path.endsWith('/auth/mobile-otps')) { sent.mobileOtp = body; return route.fulfill({ json: { ok: true, channel: 'SMS', expiresInSeconds: 600 } }); }
+    if (path.endsWith('/auth/mobile-otps/verifications')) { sent.mobileVerify = body; return route.fulfill({ json: { verificationToken: 'm-token' } }); }
+    if (path.endsWith('/auth/me') && route.request().method() === 'PATCH') {
+      sent.updateMe = body;
+      return route.fulfill({ json: { ...MEMBER, phone: body.phone, phoneVerified: true } });
     }
     if (path.endsWith('/auth/me') || path.endsWith('/auth/sessions/current'))
       return route.fulfill(path.endsWith('/current') ? { json: { user: me } } : me ? { json: me } : { status: 401, json: { error: 'Authentication required.' } });
@@ -64,7 +77,7 @@ test('Login or Sign up: a registered number logs straight in with the code', asy
   expect(sent.verify).toEqual({ mobile: '9876543210', code: '123456' });
 });
 
-test('Login or Sign up: a new number gives its name, the account is created and goes on to choose the registration', async ({ page }) => {
+test('Login or Sign up: a new number gives its name and email (both required); the code sent to the email confirms it', async ({ page }) => {
   const sent = await codeFlow(page, { newAccount: true });
   await page.goto('/register-account');
   await expect(page).toHaveURL(/\/login$/);
@@ -73,15 +86,44 @@ test('Login or Sign up: a new number gives its name, the account is created and 
   await page.locator('#code-login-code').fill('123456');
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByRole('heading', { name: 'Welcome! Create your account' })).toBeVisible();
+  await expect(page.getByText('Both your mobile number and email are needed for your account.')).toBeVisible();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('alert')).toContainText('Enter your full name.');
   await page.locator('#code-login-name').fill('New Member');
   await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid email address.');
+  expect(sent.signup).toBeUndefined();
+  await page.locator('#code-login-other-email').fill(' New@Example.com ');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  // The account exists now; the email gets its own code.
+  await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible();
+  expect(sent.signup).toEqual({ mobile: '9876543210', email: 'new@example.com', verifiedWith: 'MOBILE', verificationToken: 'v-token', fullName: 'New Member' });
+  await page.locator('#code-login-email-code').fill('111111');
+  await page.getByRole('button', { name: 'Confirm email' }).click();
+  await expect(page.getByRole('alert')).toContainText('The code is incorrect.');
+  await page.locator('#code-login-email-code').fill('654321');
+  await page.getByRole('button', { name: 'Confirm email' }).click();
   await expect(page).toHaveURL(/\/join$/);
-  expect(sent.signup).toEqual({ mobile: '9876543210', verificationToken: 'v-token', fullName: 'New Member' });
+  expect(sent.emailConfirm).toEqual({ code: '654321' });
 });
 
-test('Login or Sign up: "Use Email-ID" sends the email; a new email gives its name and signs up (mobile verified later)', async ({ page }) => {
+test('Login or Sign up: a new number can leave the email code for later ("Not now"); the account is still created', async ({ page }) => {
+  const sent = await codeFlow(page, { newAccount: true });
+  await page.goto('/login');
+  await page.locator('#code-login-phone').fill('9876543210');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#code-login-code').fill('123456');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await page.locator('#code-login-name').fill('New Member');
+  await page.locator('#code-login-other-email').fill('new@example.com');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible();
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page).toHaveURL(/\/join$/);
+  expect(sent.emailConfirm).toBeUndefined();
+});
+
+test('Login or Sign up: "Use Email-ID" sends the email; a new email gives its name and mobile, then verifies the mobile with its code', async ({ page }) => {
   const sent = await codeFlow(page, { newAccount: true });
   await page.goto('/login');
   await page.locator('#code-login-phone').fill('12345');
@@ -95,11 +137,18 @@ test('Login or Sign up: "Use Email-ID" sends the email; a new email gives its na
   await page.locator('#code-login-code').fill('123456');
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByText('member@example.com is verified. Tell us your name to finish.')).toBeVisible();
-  await expect(page.getByText(/verify your mobile number after logging in/)).toBeVisible();
   await page.locator('#code-login-name').fill('Email Member');
   await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid 10-digit mobile number.');
+  await page.locator('#code-login-other-phone').fill('+91 98765 00011');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Verify your mobile number' })).toBeVisible();
+  expect(sent.signup).toEqual({ email: 'member@example.com', mobile: '9876500011', verifiedWith: 'EMAIL', verificationToken: 'v-token', fullName: 'Email Member' });
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.locator('#otp-code').fill('222222');
+  await page.getByRole('button', { name: /Verify/ }).last().click();
   await expect(page).toHaveURL(/\/join$/);
-  expect(sent.signup).toEqual({ email: 'member@example.com', verificationToken: 'v-token', fullName: 'Email Member' });
+  expect(sent.updateMe).toEqual({ phone: '9876500011', phoneVerificationToken: 'm-token' });
 });
 
 test('password reset shows a rate-limit message when the API returns 429', async ({ page }) => {

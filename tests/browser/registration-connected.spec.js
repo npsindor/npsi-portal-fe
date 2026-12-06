@@ -30,7 +30,7 @@ test('the old Create Account link opens Login or Sign up and keeps where to retu
   await expect(page.locator('#code-login-phone')).toBeVisible();
 });
 
-test('member registration: titles, date-of-birth rules, Indore areas and the 62 villages (typing allowed)', async ({ page }) => {
+test('member registration: titles, date-of-birth rules, Indore areas and the 63 villages, alphabetical with their correct names (typing allowed)', async ({ page }) => {
   await mockApi(page, { 'GET /auth/me': MEMBER, 'GET /me/registrations': { registrations: [], completion: null } });
   await page.goto('/portal/registration');
   await expect(page.getByRole('heading', { level: 1, name: 'Member Registration' })).toBeVisible();
@@ -64,7 +64,13 @@ test('member registration: titles, date-of-birth rules, Indore areas and the 62 
 
   const village = page.locator('#reg-village');
   await village.click();
-  await expect(page.getByRole('listbox', { name: /village/i }).getByRole('option')).toHaveCount(62);
+  const villageOptions = page.getByRole('listbox', { name: /village/i }).getByRole('option');
+  await expect(villageOptions).toHaveCount(63);
+  // The correct names (owner, 2026-12-06), once each, in alphabetical order.
+  const names = (await villageOptions.allTextContents()).map((text) => text.trim());
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+  for (const name of ['Ghegawa', 'Bagwa', 'Gavsan', 'Dongargoan', 'Ghughari', 'Mengoan']) expect(names, name).toContain(name);
+  for (const name of ['Ghegaon', 'Ghegoan', 'Baghwa', 'Gaonsan', 'Dongargaon', 'Ghughri', 'Mengaon']) expect(names, name).not.toContain(name);
   await village.fill('My New Village');
   await expect(page.getByText(/Not in the list/)).toBeVisible();
   await expect(village).toHaveValue('My New Village');

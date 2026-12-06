@@ -85,9 +85,10 @@ export default function PublicNav() {
         <LanguageToggle />
         {/* Login links sit in the top bar on desktop; below xl they are in the row under the logo. */}
         {!isAuthenticated && (
-          <div className="hidden items-center gap-1 xl:flex">
-            <Link className="public-link gap-1.5 rounded-full px-3 text-sm font-semibold text-maroon transition-colors hover:bg-muted" to={loginTo}><LogIn className="h-4 w-4" aria-hidden="true" />{c('Member Login')}</Link>
-            <Link className="public-link gap-1.5 rounded-full px-3 text-sm font-semibold text-maroon transition-colors hover:bg-muted" to={studentLoginPath()}><GraduationCap className="h-4 w-4" aria-hidden="true" />{c('Student Login')}</Link>
+          <div className="hidden items-center gap-2 xl:flex">
+            {/* Real buttons, like the phone tiles (owner, 2026-12-06): filled Member Login, outlined Student Login. */}
+            <Link data-testid="desktop-member-login" className="public-link cursor-pointer gap-1.5 rounded-full bg-maroon px-4 text-sm font-semibold text-cream shadow-sm transition-colors hover:bg-maroon-dark" to={loginTo}><LogIn className="h-4 w-4" aria-hidden="true" />{c('Member Login')}</Link>
+            <Link data-testid="desktop-student-login" className="public-link cursor-pointer gap-1.5 rounded-full border border-maroon bg-card px-4 text-sm font-semibold text-maroon transition-colors hover:bg-maroon/10" to={studentLoginPath()}><GraduationCap className="h-4 w-4" aria-hidden="true" />{c('Student Login')}</Link>
           </div>
         )}
       </div>

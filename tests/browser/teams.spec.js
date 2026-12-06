@@ -60,10 +60,10 @@ test('footer "Become a Member": the one popup form with Other, validation and a 
   await expect(dialog.getByRole('alert')).toHaveText('Enter a valid 10-digit mobile number.');
   await dialog.getByLabel('Mobile number *').fill('9876543210');
   await dialog.getByLabel('Email ID *').fill('asha@example.com');
-  // Village: the 62 native villages to pick from, or type one that isn't listed.
+  // Village: the 63 native villages to pick from, or type one that isn't listed.
   const village = dialog.getByLabel('Village *');
   await village.click();
-  await expect(dialog.getByRole('listbox', { name: 'Village' }).getByRole('option')).toHaveCount(62);
+  await expect(dialog.getByRole('listbox', { name: 'Village' }).getByRole('option')).toHaveCount(63);
   await village.fill('Kasrawad');
   await expect(village).toHaveValue('Kasrawad');
   await village.fill('tem');

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLang } from "@/lib/i18n";
+import MobileOtpForm from "@/components/MobileOtpForm";
 import { fill, regCopy, translateError } from "@/lib/registration-copy";
 import { sanitizeMobile } from "@/lib/utils";
 
@@ -21,8 +22,17 @@ const COPY = {
     change: "Change",
     newTitle: "Welcome! Create your account",
     newSub: "{who} is verified. Tell us your name to finish.",
-    newSubEmail: "You can verify your mobile number after logging in; it's needed before you submit a registration.",
+    newSubBoth: "Both your mobile number and email are needed for your account.",
     fullName: "Full name",
+    otherEmail: "Email ID",
+    otherPhone: "Mobile number",
+    confirmEmailTitle: "Confirm your email",
+    confirmEmailSub: "We sent a 6-digit code to {email}. Enter it to confirm your email, or do it later in Settings.",
+    confirmEmail: "Confirm email",
+    verifyMobileTitle: "Verify your mobile number",
+    verifyMobileSub: "Send a code to +91 {mobile} and enter it, or do it later in Settings.",
+    notNow: "Not now",
+    emailConfirmed: "Email confirmed.",
     create: "Create account",
     creating: "Creating…",
     badPhone: "Enter a valid 10-digit mobile number.",
@@ -41,8 +51,17 @@ const COPY = {
     change: "बदलें",
     newTitle: "स्वागत है! अपना खाता बनाएँ",
     newSub: "{who} सत्यापित हो गया। पूरा करने के लिए अपना नाम बताएँ।",
-    newSubEmail: "लॉगिन के बाद आप अपना मोबाइल नंबर सत्यापित कर सकते हैं; पंजीकरण जमा करने से पहले यह ज़रूरी है।",
+    newSubBoth: "आपके खाते के लिए मोबाइल नंबर और ईमेल दोनों ज़रूरी हैं।",
     fullName: "पूरा नाम",
+    otherEmail: "ईमेल आईडी",
+    otherPhone: "मोबाइल नंबर",
+    confirmEmailTitle: "अपना ईमेल पुष्टि करें",
+    confirmEmailSub: "हमने {email} पर 6 अंकों का कोड भेजा है। ईमेल पुष्टि के लिए उसे दर्ज करें, या बाद में सेटिंग्स में करें।",
+    confirmEmail: "ईमेल पुष्टि करें",
+    verifyMobileTitle: "अपना मोबाइल नंबर सत्यापित करें",
+    verifyMobileSub: "+91 {mobile} पर कोड भेजें और दर्ज करें, या बाद में सेटिंग्स में करें।",
+    notNow: "अभी नहीं",
+    emailConfirmed: "ईमेल की पुष्टि हो गई।",
     create: "खाता बनाएँ",
     creating: "बनाया जा रहा है…",
     badPhone: "मान्य 10 अंकों का मोबाइल नंबर दर्ज करें।",
@@ -53,7 +72,9 @@ const COPY = {
 const RESEND_WAIT = 30;
 
 // "Login or Sign up" on one screen, as on Flipkart: a phone number (or "Use Email-ID"), then the code. An existing
-// account is logged in by the code; a new number gives its name and the account is created. onDone(result, isNew).
+// account is logged in by the code. A new one gives its name and the other contact (both mobile and email are
+// required, owner 2026-12-06); the one code is enough to sign up, and the other contact gets its own code right away
+// ("Not now" leaves it for Settings, and the profile stays below 100% until it is done). onDone(result, isNew).
 export default function CodeLogin({ onDone }) {
   const { lang } = useLang();
   const t = COPY[lang] || COPY.en;
@@ -61,9 +82,11 @@ export default function CodeLogin({ onDone }) {
   const [byEmail, setByEmail] = useState(false);
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
-  const [step, setStep] = useState("id"); // id → code → name (new number only)
+  const [step, setStep] = useState("id"); // id → code → name (new only) → confirm-email / verify-mobile
   const [code, setCode] = useState("");
   const [fullName, setFullName] = useState("");
+  const [other, setOther] = useState(""); // the email (phone sign-up) or mobile (email sign-up)
+  const [created, setCreated] = useState(null); // the new account's session, while its other contact is verified
   const [verificationToken, setVerificationToken] = useState("");
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -114,17 +137,61 @@ export default function CodeLogin({ onDone }) {
     }
   };
 
+  const otherDigits = sanitizeMobile(other);
+  const otherEmail = other.trim().toLowerCase();
   const createAccount = async (e) => {
     e.preventDefault();
     setError("");
     if (!fullName.trim()) return setError(t.nameRequired);
+    if (byEmail && !/^[6-9]\d{9}$/.test(otherDigits)) return setError(t.badPhone);
+    if (!byEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(otherEmail)) return setError(t.badEmail);
     setBusy(true);
     try {
-      onDone(await base44.auth.signUp({ ...target, verificationToken, fullName: fullName.trim() }), true);
+      const contacts = byEmail ? { email: target.email, mobile: otherDigits } : { mobile: digits, email: otherEmail };
+      const result = await base44.auth.signUp({ ...contacts, verifiedWith: byEmail ? "EMAIL" : "MOBILE", verificationToken, fullName: fullName.trim() });
+      setCreated(result);
+      setCode("");
+      if (byEmail) setStep("verify-mobile");
+      else if (result?.emailCodeSent) setStep("confirm-email");
+      else onDone(result, true);
     } catch (err) {
       fail(err);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const confirmEmail = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await base44.auth.confirmEmailChange({ code });
+      onDone(created, true);
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendEmailCode = async () => {
+    setError("");
+    try {
+      await base44.auth.requestEmailChange({ email: otherEmail });
+      setWait(RESEND_WAIT);
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const mobileVerified = async ({ mobile: verifiedMobile, verificationToken: token }) => {
+    setError("");
+    try {
+      await base44.auth.updateMe({ phone: verifiedMobile, phoneVerificationToken: token });
+      onDone(created, true);
+    } catch (err) {
+      fail(err);
     }
   };
 
@@ -234,11 +301,11 @@ export default function CodeLogin({ onDone }) {
       )}
 
       {step === "name" && (
-        <form onSubmit={createAccount} className="space-y-4">
+        <form onSubmit={createAccount} className="space-y-4" noValidate>
           <div>
             <h2 className="font-display text-lg font-semibold text-foreground">{t.newTitle}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{fill(t.newSub, { who: byEmail ? email.trim().toLowerCase() : `+91 ${digits}` })}</p>
-            {byEmail && <p className="mt-1 text-xs text-muted-foreground">{t.newSubEmail}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">{t.newSubBoth}</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="code-login-name">{t.fullName}</Label>
@@ -247,11 +314,87 @@ export default function CodeLogin({ onDone }) {
               <Input id="code-login-name" autoComplete="name" autoFocus maxLength={255} value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-12 pl-10" />
             </div>
           </div>
+          {byEmail ? (
+            <div className="space-y-2">
+              <Label htmlFor="code-login-other-phone">{t.otherPhone}</Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">+91</span>
+                <Input
+                  id="code-login-other-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  maxLength={16}
+                  placeholder="98765 43210"
+                  value={other}
+                  onChange={(e) => setOther(sanitizeMobile(e.target.value))}
+                  className="h-12 pl-12 text-base tracking-wide"
+                  required
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="code-login-other-email">{t.otherEmail}</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input id="code-login-other-email" type="email" autoComplete="email" maxLength={255} value={other} onChange={(e) => setOther(e.target.value)} className="h-12 pl-10" required />
+              </div>
+            </div>
+          )}
           <Button type="submit" className="h-12 w-full font-medium" disabled={busy}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             <span>{busy ? t.creating : t.create}</span>
           </Button>
         </form>
+      )}
+
+      {step === "confirm-email" && (
+        <form onSubmit={confirmEmail} className="space-y-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-foreground">{t.confirmEmailTitle}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{fill(t.confirmEmailSub, { email: otherEmail })}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="code-login-email-code">{rt.enterCode}</Label>
+            <Input
+              id="code-login-email-code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              maxLength={6}
+              placeholder="••••••"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              className="h-12 text-lg tracking-[0.5em]"
+            />
+          </div>
+          <Button type="submit" className="h-12 w-full font-medium" disabled={busy || code.length !== 6}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <span>{busy ? rt.verifying : t.confirmEmail}</span>
+          </Button>
+          <div className="flex flex-wrap justify-between gap-2 text-sm">
+            <button type="button" className="text-primary hover:underline disabled:text-muted-foreground disabled:no-underline" disabled={wait > 0 || busy} onClick={resendEmailCode}>
+              {wait > 0 ? fill(rt.resendIn, { s: wait }) : rt.resend}
+            </button>
+            <button type="button" className="text-muted-foreground hover:text-primary" onClick={() => onDone(created, true)}>
+              {t.notNow}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === "verify-mobile" && (
+        <div className="space-y-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-foreground">{t.verifyMobileTitle}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{fill(t.verifyMobileSub, { mobile: otherDigits })}</p>
+          </div>
+          <MobileOtpForm initialMobile={otherDigits} autoFocus={false} onVerified={mobileVerified} />
+          <button type="button" className="text-sm text-muted-foreground hover:text-primary" onClick={() => onDone(created, true)}>
+            {t.notNow}
+          </button>
+        </div>
       )}
     </div>
   );
