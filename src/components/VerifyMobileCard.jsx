@@ -44,7 +44,8 @@ export default function VerifyMobileCard({ user, onVerified, dismissible = false
   const ref = useRef(null);
   const [open, setOpen] = useState(hash === "#mobile");
   const [error, setError] = useState("");
-  const optional = Boolean(user?.email);
+  // Both contacts are required (owner, 2026-12-06): the card is never "optional" any more.
+  const optional = false;
   const [hidden, setHidden] = useState(() => {
     try {
       return dismissible && optional && localStorage.getItem(LATER_KEY) === user?.id;

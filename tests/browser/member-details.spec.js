@@ -43,7 +43,7 @@ test('add member: education, occupation and marital status are lists, and the ch
     'LKG', 'UKG', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th', 'Diploma',
     'Graduate (Pursuing)', 'Graduate', 'Post Graduate (Pursuing)', 'Post Graduate',
   ]);
-  expect(await values('member-occupation')).toEqual(['Business', 'Government Job', 'Private Job', 'Retired', 'Student', 'Shopkeeper', 'Doctor', 'Housewife']);
+  expect(await values('member-occupation')).toEqual(['Business', 'Doctor', 'Farmer', 'Government Job', 'Housewife', 'Private Job', 'Retired', 'Shopkeeper', 'Student']);
   expect(await values('member-maritalStatus')).toEqual(['MARRIED', 'UNMARRIED', 'SINGLE']);
   await page.getByPlaceholder('Full name').fill('Abhinandan Patidar');
   await page.locator('select').first().selectOption('Son');

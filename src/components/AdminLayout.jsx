@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Heart, Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History, Cake, Award } from "lucide-react";
+import { Heart, Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History, Cake, Award, Gauge } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -63,6 +63,7 @@ export default function AdminLayout() {
     { label: lang === "hi" ? "जन्मदिन बधाई संदेश (ईमेल / SMS)" : "Birthday Greetings (email / SMS)", path: "/admin/birthday-greetings", icon: Cake },
     // Super admin only: every couple's marriage anniversary (today / upcoming / all).
     { label: lang === "hi" ? "विवाह वर्षगांठ" : "Anniversaries", path: "/admin/anniversaries", icon: Heart },
+    { label: lang === "hi" ? "प्रोफ़ाइल पूर्णता" : "Profile Completion", path: "/admin/profile-completion", icon: Gauge },
     { label: t("admin.settings"), path: "/admin/settings", icon: Settings },
     // Super admin only: sub-admins see just their own areas, and the API refuses everyone else.
     { label: lang === "hi" ? "ऑडिट लॉग" : "Audit Log", path: "/admin/audit-log", icon: History },

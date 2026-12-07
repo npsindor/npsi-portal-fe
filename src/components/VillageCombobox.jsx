@@ -17,7 +17,12 @@ export default function VillageCombobox({ id, label, value, onChange, required =
   const t = COPY[lang === 'hi' ? 'hi' : 'en'];
   const base = options || villages;
   const names = [...new Set((extra || []).map((name) => String(name || '').trim()).filter(Boolean))];
-  const list = names.length ? addMissingVillages(base, names.map((name) => ({ value: name, en: name, hi: name }))) : base;
+  const merged = names.length ? addMissingVillages(base, names.map((name) => ({ value: name, en: name, hi: name }))) : base;
+  // Alphabetical in the language shown (owner, 2026-12-06); `pinned` options (Sagun's cities) stay first, in their order.
+  const shown = (option) => String((lang === "hi" ? option.hi : option.en) || option.value || "");
+  const list = [...merged].sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (a.pinned ? 0 : shown(a).localeCompare(shown(b), lang === "hi" ? "hi" : "en", { sensitivity: "base" })),
+  );
   return (
     <CreatableCombobox
       id={id}

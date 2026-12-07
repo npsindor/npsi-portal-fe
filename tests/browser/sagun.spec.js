@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { mockApi, MEMBER, ADMIN, NOT_LOGGED_IN } from './mock-api';
 const schema=JSON.parse(fs.readFileSync(new URL('./sagun-schema.json',import.meta.url),'utf8'));
 // 5 cities + the Sagun village list + the native villages it didn't have yet (Gandhawad, Chandawad, Nayanagar, Saikheda).
-const VILLAGE_CHOICES=68;
+const VILLAGE_CHOICES=69;
 const pickVillage=async(page,name)=>{const input=page.locator('#sagun-nativeVillage');await input.fill(name);await input.press('Escape');};
 const empty=()=>({profiles:[],incoming:[],outgoing:[],notices:[]});
 const FAMILY={family:{familyId:'NPSI-FAM-000001',familyName:'Patidar',village:'Sanawad'},registrationEnabled:true,members:[
