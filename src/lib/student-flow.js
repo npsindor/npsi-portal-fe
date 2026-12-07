@@ -11,3 +11,7 @@ export const USE_STUDENT_LOGIN = 'Your account is registered as an NPS Student. 
 // Portal pages that only make sense for a family (a student account has none).
 export const FAMILY_ONLY_PATHS = ['/portal/family', '/portal/event-kharcha', '/portal/birthday-wishes'];
 export const isFamilyOnlyPath = (path) => FAMILY_ONLY_PATHS.some((prefix) => String(path || '').split(/[?#]/)[0].startsWith(prefix));
+
+// Register as a Family / Student (owner, 2026-12-07): the email typed beside the mobile on the login screen is carried
+// to the registration form (sessionStorage, this tab only), where it is sent and confirmed with its own code.
+export const REGISTER_EMAIL_KEY = "npsi_reg_email";

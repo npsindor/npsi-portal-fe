@@ -167,12 +167,13 @@ test('registration by an account without a mobile (email sign-up): the form asks
   expect(calls.find((call) => call.key === 'POST /me/registrations').body).toMatchObject({ mobile: '9811100099', bloodGroup: 'O+' });
 });
 
-test('an account with a mobile is not asked for one on the registration form', async ({ page }) => {
+test('an account with a mobile sees it on the registration form, filled in and not editable (owner, 2026-12-07)', async ({ page }) => {
   await en(page);
   await mockApi(page, { 'GET /auth/me': MEMBER, 'GET /me/registrations': { registrations: [], completion: { percent: 50, missing: [] } } });
   await page.goto('/portal/registration');
   await expect(page.locator('#reg-first')).toBeVisible();
-  await expect(page.locator('#reg-mobile')).toHaveCount(0);
+  await expect(page.locator('#reg-mobile')).toHaveValue(MEMBER.phone);
+  await expect(page.locator('#reg-mobile')).toHaveAttribute('readonly', '');
 });
 
 test('current address: the city list has the new cities', async ({ page }) => {
