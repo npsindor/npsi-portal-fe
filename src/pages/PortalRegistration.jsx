@@ -15,6 +15,7 @@ import { INDORE_AREAS, mergeOptions } from "@/lib/native-places";
 import VillageCombobox from "@/components/VillageCombobox";
 import { indiaToday } from "@/lib/dates";
 import { sanitizeMobile } from "@/lib/mobile";
+import { REGISTER_EMAIL_KEY } from "@/lib/student-flow";
 import FieldError, { focusFirstError } from "@/components/ui/field-error";
 import { isSchoolClass, MARITAL_STATUSES, optionLabel, STUDENT_COURSES } from "@/lib/member-options";
 import BloodGroupSelect from "@/components/blood/BloodGroupSelect";
@@ -25,7 +26,7 @@ const CITIES = ["Indore", "Ujjain", "Dewas", "Ratlam", "Mandsaur", "Khandwa", "D
 const STUDENT_CITY = "Indore";
 const GENDERS = ["Male", "Female", "Other"];
 const OTHER = "__other__";
-const EMPTY = { firstName: "", lastName: "", gender: "", dob: "", maritalStatus: "", anniversaryDate: "", education: "", bloodGroup: "", becomeDonor: false, mobile: "", city: "Indore", area: "", address: "", pincode: "", nativeVillage: "" };
+const EMPTY = { firstName: "", lastName: "", gender: "", dob: "", maritalStatus: "", anniversaryDate: "", education: "", bloodGroup: "", becomeDonor: false, mobile: "", email: "", city: "Indore", area: "", address: "", pincode: "", nativeVillage: "" };
 const STEP_KEYS = ["stepDetails", "stepAddress", "stepPayment", "stepReview"];
 const today = () => indiaToday();
 // Same rules as the server: before today, at most 120 years ago, at least 18 years old (member and student:
@@ -87,17 +88,95 @@ function ListOrText({ id, label, value, onChange, options, otherLabel, placehold
   );
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// After the first registration of an account without an email: the code sent to the email typed on the form confirms
+// it (the same code as Settings → Email); "Later" leaves it for Settings.
+function EmailConfirmBox({ email, sent, t, lang, onConfirmed }) {
+  const [code, setCode] = useState("");
+  const [state, setState] = useState(sent ? "code" : "notSent"); // code | done | later | notSent
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const confirm = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!/^\d{6}$/.test(code.trim())) return setError(t.errEmailCode);
+    setBusy(true);
+    try {
+      await base44.auth.confirmEmailChange({ code: code.trim() });
+      setState("done");
+      onConfirmed?.();
+    } catch (err) {
+      setError(translateError(err.message, lang));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const resend = async () => {
+    setError("");
+    setNote("");
+    setBusy(true);
+    try {
+      await base44.auth.requestEmailChange({ email });
+      setNote(fill(t.emailConfirmText, { email }));
+    } catch (err) {
+      setError(translateError(err.message, lang));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (state === "later") return null;
+  if (state === "done")
+    return (
+      <p data-testid="email-confirmed" className="mt-4 rounded-lg bg-green-50 p-3 text-sm font-medium text-green-800 dark:bg-green-950/40 dark:text-green-300">
+        {t.emailConfirmed}
+      </p>
+    );
+  if (state === "notSent")
+    return <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{fill(t.emailConfirmNotSent, { email })}</p>;
+  return (
+    <form onSubmit={confirm} noValidate data-testid="email-confirm" className="mx-auto mt-5 max-w-sm space-y-3 rounded-xl border border-border p-4 text-left">
+      <h3 className="font-semibold">{t.emailConfirmTitle}</h3>
+      <p className="text-sm text-muted-foreground">{note || fill(t.emailConfirmText, { email })}</p>
+      <div className="space-y-1">
+        <Label htmlFor="reg-email-code">{t.emailCode}</Label>
+        <Input id="reg-email-code" className="h-11 tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
+          value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} aria-invalid={Boolean(error)} />
+      </div>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}{t.emailConfirm}</Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={resend}>{t.emailResend}</Button>
+        <Button type="button" variant="ghost" onClick={() => setState("later")}>{t.emailLater}</Button>
+      </div>
+    </form>
+  );
+}
+
 function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
   const editing = Boolean(initial?.id);
   // A resubmission keeps its own type; a new registration uses the page's type (?type=student → STUDENT, ₹100).
   const type = initial?.type || regType;
   const student = type === "STUDENT";
   const { refreshUser, user } = useAuth();
-  // An email sign-up has no mobile on the account: the form asks for the registration's contact number.
-  const needsMobile = !/^[6-9]\d{9}$/.test(String(user?.phone || "").replace(/\D/g, "").slice(-10));
+  // Both contacts are asked on the registration (owner, 2026-12-07): the account's own are shown as they are, a missing
+  // one is typed here (an email sign-up gives its mobile, a mobile sign-up its email, which then gets a code).
+  const ownMobile = String(user?.phone || "").replace(/\D/g, "").slice(-10);
+  const needsMobile = !/^[6-9]\d{9}$/.test(ownMobile);
+  const ownEmail = String(user?.email || "").trim();
+  const needsEmail = !ownEmail;
   // A student registers with their local Indore address (district Indore); an older one elsewhere is entered again.
   const [form, setForm] = useState(() => {
     const start = { ...EMPTY, ...(initial?.form || {}) };
+    // The email typed beside the mobile on Register → Login (CodeLogin's register mode).
+    if (!start.email) {
+      try {
+        start.email = sessionStorage.getItem(REGISTER_EMAIL_KEY) || "";
+      } catch {
+        /* storage off */
+      }
+    }
     return student && start.city !== STUDENT_CITY ? { ...start, city: STUDENT_CITY, area: "", address: "", pincode: "" } : start;
   });
   const [step, setStep] = useState(0);
@@ -135,6 +214,8 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
     if (index === 0) {
       if (!form.firstName.trim()) e.firstName = t.errFirstName;
       if (!form.lastName.trim()) e.lastName = t.errLastName;
+      if (needsMobile && !/^[6-9]\d{9}$/.test(form.mobile)) e.mobile = t.errMobile;
+      if (needsEmail && !EMAIL_RE.test(form.email.trim())) e.email = t.errEmail;
       if (!form.gender) e.gender = t.errGender;
       if (!validDob(form.dob, type)) e.dob = form.dob ? t[`dobRule${type}`] : t.errDob;
       if (type === "STUDENT") {
@@ -145,7 +226,6 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
         e.anniversaryDate = t.errAnniversary;
       else if (form.maritalStatus === "MARRIED" && form.anniversaryDate && form.dob && form.anniversaryDate < form.dob) e.anniversaryDate = t.errAnniversaryBeforeDob;
       if (!form.bloodGroup) e.bloodGroup = t.errBloodGroup;
-      if (needsMobile && !/^[6-9]\d{9}$/.test(form.mobile)) e.mobile = t.errMobile;
     }
     if (index === 1) {
       if (student ? form.city !== STUDENT_CITY : !form.city) e.city = t.errCity;
@@ -158,7 +238,7 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
     if (index === 3 && !agree) e.agree = t.errAgree;
     return e;
   };
-  const FIELD_IDS = { firstName: "reg-first", lastName: "reg-last", gender: "reg-gender", dob: "reg-dob", education: "reg-education", maritalStatus: "reg-marital", anniversaryDate: "reg-anniversary", bloodGroup: "reg-blood", mobile: "reg-mobile", city: "reg-city", area: "reg-area", address: "reg-address", pincode: "reg-pincode", nativeVillage: "reg-village", screenshot: "reg-screenshot", agree: "reg-agree" };
+  const FIELD_IDS = { firstName: "reg-first", lastName: "reg-last", gender: "reg-gender", dob: "reg-dob", education: "reg-education", maritalStatus: "reg-marital", anniversaryDate: "reg-anniversary", bloodGroup: "reg-blood", mobile: "reg-mobile", email: "reg-email", city: "reg-city", area: "reg-area", address: "reg-address", pincode: "reg-pincode", nativeVillage: "reg-village", screenshot: "reg-screenshot", agree: "reg-agree" };
   const showErrors = (found) => {
     setErrors(found);
     focusFirstError(Object.keys(found).map((key) => FIELD_IDS[key]));
@@ -174,7 +254,8 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
         validDob(form.dob, type) &&
         (type === "STUDENT" ? form.education.trim() && !isSchoolClass(form.education) : form.maritalStatus) &&
         form.bloodGroup &&
-        (!needsMobile || /^[6-9]\d{9}$/.test(form.mobile))
+        (!needsMobile || /^[6-9]\d{9}$/.test(form.mobile)) &&
+        (!needsEmail || EMAIL_RE.test(form.email.trim()))
       );
     if (index === 1) return (student ? form.city === STUDENT_CITY : form.city) && form.area.trim() && form.address.trim() && /^[1-9]\d{5}$/.test(form.pincode) && form.nativeVillage.trim();
     if (index === 2) return !needsNewScreenshot || screenshot?.fileId;
@@ -209,10 +290,15 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
       // The anniversary only for a married applicant (optional).
       const extra =
         type === "STUDENT" ? { education: education.trim() } : { maritalStatus, anniversaryDate: maritalStatus === "MARRIED" ? anniversaryDate || null : null };
-      const { mobile, ...fields } = rest;
-      const body = { type, ...fields, ...extra, ...(needsMobile ? { mobile } : {}), becomeDonor: Boolean(rest.becomeDonor), screenshotFileId: screenshot?.fileId || undefined, utr: utr.trim() || undefined, lang };
+      const { mobile, email, ...fields } = rest;
+      const body = { type, ...fields, ...extra, ...(needsMobile ? { mobile } : {}), ...(needsEmail ? { email: email.trim().toLowerCase() } : {}), becomeDonor: Boolean(rest.becomeDonor), screenshotFileId: screenshot?.fileId || undefined, utr: utr.trim() || undefined, lang };
       const result = editing ? await base44.registrations.resubmit(initial.id, body) : await base44.registrations.submit(body);
       setDone(result);
+      try {
+        sessionStorage.removeItem(REGISTER_EMAIL_KEY);
+      } catch {
+        /* storage off */
+      }
       // The account is now a Student / Family Member account: reload it so the menu shows that portal's pages.
       refreshUser?.();
     } catch (err) {
@@ -228,6 +314,7 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
         <CheckCircle2 className="mx-auto h-12 w-12 text-green-600" aria-hidden="true" />
         <h2 className="mt-3 text-xl font-semibold">{t.submittedTitle}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{fill(t.submittedText, { id: done.applicationId })}</p>
+        {done.emailToConfirm && <EmailConfirmBox email={done.emailToConfirm} sent={done.emailCodeSent} t={t} lang={lang} onConfirmed={refreshUser} />}
         <Button className="mt-5" onClick={onDone}>
           {t.continue}
         </Button>
@@ -270,6 +357,30 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
               <Input id="reg-last" className="h-11" autoComplete="family-name" maxLength={100} value={form.lastName} onChange={(e) => set("lastName")(e.target.value)} aria-invalid={Boolean(errors.lastName)} aria-describedby={errors.lastName ? "reg-last-error" : undefined} required />
               {err("lastName")}
             </div>
+            {/* Both contacts together (owner, 2026-12-07): the account's own shown as they are, a missing one typed here. */}
+            <fieldset data-testid="reg-contacts" className="grid gap-4 rounded-xl border border-border bg-muted/20 p-4 sm:col-span-2 sm:grid-cols-2">
+              <legend className="px-1 text-sm font-semibold">{t.contactDetails}</legend>
+              <div className={`space-y-2${bad("mobile")}`}>
+                <Label htmlFor="reg-mobile">{t.mobile} *</Label>
+                {needsMobile ? (
+                  <Input id="reg-mobile" className="h-11" type="tel" inputMode="numeric" autoComplete="tel" maxLength={16} placeholder="9876543210"
+                    value={form.mobile} onChange={(e) => set("mobile")(sanitizeMobile(e.target.value))} aria-invalid={Boolean(errors.mobile)} required />
+                ) : (
+                  <Input id="reg-mobile" className="h-11 bg-muted/50" type="tel" value={ownMobile} readOnly aria-readonly="true" />
+                )}
+                {errors.mobile ? err("mobile") : <p className="text-xs text-muted-foreground">{needsMobile ? t.regMobileHint : t.regMobileOwn}</p>}
+              </div>
+              <div className={`space-y-2${bad("email")}`}>
+                <Label htmlFor="reg-email">{t.email} *</Label>
+                {needsEmail ? (
+                  <Input id="reg-email" className="h-11" type="email" inputMode="email" autoComplete="email" maxLength={255} placeholder="you@example.com"
+                    value={form.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={Boolean(errors.email)} required />
+                ) : (
+                  <Input id="reg-email" className="h-11 bg-muted/50" type="email" value={ownEmail} readOnly aria-readonly="true" />
+                )}
+                {errors.email ? err("email") : <p className="text-xs text-muted-foreground">{needsEmail ? t.regEmailHint : t.regEmailOwn}</p>}
+              </div>
+            </fieldset>
             <div className={`space-y-2${bad("gender")}`}>
               <Label htmlFor="reg-gender">{t.gender} *</Label>
               <select id="reg-gender" className={field} value={form.gender} onChange={(e) => set("gender")(e.target.value)} aria-invalid={Boolean(errors.gender)} required>
@@ -346,14 +457,6 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
               <BloodGroupSelect id="reg-blood" value={form.bloodGroup || ""} onChange={set("bloodGroup")} placeholder={t.select} aria-describedby="reg-blood-hint" aria-invalid={Boolean(errors.bloodGroup)} className="rounded-xl" required />
               {errors.bloodGroup ? err("bloodGroup") : <p id="reg-blood-hint" className="text-xs text-muted-foreground">{t.bloodGroupHint}</p>}
             </div>
-            {needsMobile && (
-              <div className={`space-y-2${bad("mobile")}`}>
-                <Label htmlFor="reg-mobile">{t.mobile} *</Label>
-                <Input id="reg-mobile" className="h-11" type="tel" inputMode="numeric" autoComplete="tel" maxLength={16} placeholder="9876543210"
-                  value={form.mobile} onChange={(e) => set("mobile")(sanitizeMobile(e.target.value))} aria-invalid={Boolean(errors.mobile)} required />
-                {errors.mobile ? err("mobile") : <p className="text-xs text-muted-foreground">{t.regMobileHint}</p>}
-              </div>
-            )}
             {/* Optional: on approval the applicant joins the Blood Donor list with only their name and mobile. */}
             <label htmlFor="reg-donor" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/60 p-3 text-sm dark:border-red-900 dark:bg-red-950/30 sm:col-span-2">
               <input id="reg-donor" type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={Boolean(form.becomeDonor)} onChange={(e) => set("becomeDonor")(e.target.checked)} />
@@ -491,7 +594,8 @@ function Wizard({ initial, onDone, t, lang, regType = "FAMILY" }) {
                 type === "STUDENT" ? [t.education, form.education] : [t.maritalStatus, optionLabel(MARITAL_STATUSES, form.maritalStatus, lang)],
                 ...(type !== "STUDENT" && form.maritalStatus === "MARRIED" && form.anniversaryDate ? [[t.anniversaryDate, form.anniversaryDate]] : []),
                 [t.bloodGroup, form.bloodGroup],
-                ...(needsMobile ? [[t.mobile, form.mobile]] : []),
+                [t.mobile, needsMobile ? form.mobile : ownMobile],
+                [t.email, needsEmail ? form.email.trim().toLowerCase() : ownEmail],
                 [t.becomeDonorShort, form.becomeDonor ? t.yes : t.no],
                 [t.currentAddress, `${form.address}, ${form.area}, ${form.city === "Other" ? t.OtherCity : t[form.city]} - ${form.pincode}`],
                 [t.nativeVillage, form.nativeVillage],

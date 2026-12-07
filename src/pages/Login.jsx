@@ -65,6 +65,8 @@ export default function Login() {
     new URLSearchParams(window.location.search).get("portal") === "student" || isStudentReturn(returnTo) ? "STUDENT" : "FAMILY",
   );
   const student = portal === "STUDENT";
+  // From Join the Sangathan → Register as a Family / Student: mobile and email asked together (owner, 2026-12-07).
+  const registering = returnTo.startsWith("/portal/registration");
   // The server said this account belongs to the other portal: offer to switch.
   const [otherPortal, setOtherPortal] = useState(null);
   const choosePortal = (next) => {
@@ -187,7 +189,11 @@ export default function Login() {
       icon={LogIn}
       title={mode === "code" ? (lang === "hi" ? "लॉगिन या साइन अप" : "Login or Sign up") : lang === "hi" ? "पासवर्ड से लॉगिन" : "Login with password"}
       subtitle={
-        mode === "code"
+        mode === "code" && registering
+          ? lang === "hi"
+            ? "पंजीकरण के लिए अपना मोबाइल नंबर और ईमेल आईडी दर्ज करें।"
+            : "Enter your mobile number and email ID to register."
+          : mode === "code"
           ? lang === "hi"
             ? "जारी रखने के लिए अपना मोबाइल नंबर दर्ज करें। नया खाता भी यहीं बनता है।"
             : "Enter your phone number to continue. New here? Your account is created right here."
@@ -207,7 +213,7 @@ export default function Login() {
         )
       }
     >
-      {mode === "code" ? <CodeLogin onDone={codeDone} /> : <>
+      {mode === "code" ? <CodeLogin onDone={codeDone} register={registering} /> : <>
       {error && (
         <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}
