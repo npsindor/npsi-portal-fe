@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Heart, Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History, Cake, Award, Gauge } from "lucide-react";
+import { Heart, Search, UserCog, Eye, Contact, HandHeart, IdCard, Stethoscope, UsersRound, LayoutDashboard, FileCheck, Users, CalendarDays, CreditCard, Bell, Settings, LogOut, Shield, ScrollText, Menu, X, Landmark, Globe, GraduationCap, MessageSquare, ArrowRightLeft, TicketCheck, Lightbulb, Newspaper, Wallet, Sparkles, HeartHandshake, LayoutTemplate, House, Route, Droplet, History, Cake, Award, Gauge, HandCoins } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -42,6 +42,8 @@ export default function AdminLayout() {
     { label: lang === "hi" ? "कार्यक्रम वित्त एवं रोस्टर" : "Event Finance & Roster", path: "/admin/event-finance", icon: Wallet },
     { label: t("admin.eventRegs"), path: "/admin/event-registrations", icon: TicketCheck },
     { label: t("admin.transactions"), path: "/admin/transactions", icon: CreditCard },
+    // Super admin only: NPSI Funding (Core Team monthly contributions): dashboard, payments, approvals, reports, settings.
+    { label: lang === "hi" ? "एनपीएसआई फंडिंग" : "NPSI Funding", path: "/admin/npsi-funding", icon: HandCoins },
     { label: t("admin.samiti"), path: "/admin/samiti", icon: Landmark },
     { label: lang === "hi" ? "एनपीएसआई इवेंट सदस्य बनें" : "Become a NPSI Event Member", path: "/admin/event-members", icon: UsersRound },
     { label: lang === "hi" ? "वरिष्ठजन एवं अनुशासन समिति" : "Senior & Discipline Committee", path: "/admin/senior-discipline-committee", icon: Shield },
@@ -78,7 +80,9 @@ export default function AdminLayout() {
   const [menuQuery, setMenuQuery] = useState("");
   const needle = menuQuery.trim().toLowerCase();
   const shownItems = needle ? visibleItems.filter((item) => `${item.label} ${item.path}`.toLowerCase().includes(needle)) : visibleItems;
-  const current = visibleItems.find((n) => location.pathname === n.path);
+  // A page with its own sub-pages (NPSI Funding → /admin/npsi-funding/pending) keeps its menu item highlighted.
+  const isActive = (path) => location.pathname === path || (path !== "/admin" && location.pathname.startsWith(`${path}/`));
+  const current = visibleItems.find((n) => isActive(n.path));
   const searchBox = (
     <div className="relative">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cream/60" aria-hidden="true" />
@@ -124,7 +128,7 @@ export default function AdminLayout() {
         <nav aria-label={lang === "hi" ? "एडमिन मेन्यू" : "Admin menu"} className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {shownItems.length === 0 && noMatch}
           {shownItems.map((item) => {
-            const active = location.pathname === item.path;
+            const active = isActive(item.path);
             const Icon = item.icon;
             return (
               <Link
@@ -176,7 +180,7 @@ export default function AdminLayout() {
           {shownItems.length === 0 && noMatch}
           <nav aria-label={lang === "hi" ? "एडमिन मेन्यू" : "Admin menu"} className="grid grid-cols-2 gap-2">
             {shownItems.map((item) => {
-              const active = location.pathname === item.path;
+              const active = isActive(item.path);
               const Icon = item.icon;
               return (
                 <Link

@@ -39,6 +39,8 @@ export const API = {
   sehat: `${API_PREFIX}/sehat-saathi`,
   safar: `${API_PREFIX}/safar-saathi`,
   roomHunting: `${API_PREFIX}/room-hunting`,
+  // NPSI Funding: Core Team members' monthly contribution (₹500 / ₹1,000), paid online and approved by the super admin.
+  npsiFunding: `${API_PREFIX}/npsi-funding`,
   // Community Services → Blood Help Network: donors, blood requests, follow-up, admin verification.
   bloodHelp: `${API_PREFIX}/blood-help`,
   // Home page: family heads carousel and today's birthdays (admin-chosen families only).

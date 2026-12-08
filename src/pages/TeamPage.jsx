@@ -15,7 +15,7 @@ const copy = {
 };
 
 // One team section on its own page: /core-team, and /teams/:key for teams without an event page (e.g. Holi Milan).
-export default function TeamPage({ sectionKey }) {
+export default function TeamPage({ sectionKey, extra = null }) {
   const params = useParams();
   const key = (sectionKey || params.key || '').toUpperCase();
   const { lang } = useEventMemberCopy();
@@ -41,6 +41,7 @@ export default function TeamPage({ sectionKey }) {
               </div>
             </>}
       </div></section>
+      {section && extra}
       {section && <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6"><TeamSections sections={[section]} /></div>}
     </main>
     <PublicFooter /></div>;

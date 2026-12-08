@@ -21,8 +21,10 @@ import AdminLayout from '@/components/AdminLayout';
 // shell + whichever page is actually visited, instead of all ~37 pages.
 const Sagun = lazy(() => import('@/pages/Sagun'));
 const MyRoomHunting = lazy(() => import('@/pages/MyRoomHunting'));
+const MyNpsiFunding = lazy(() => import('@/pages/MyNpsiFunding'));
 const SearchResults = lazy(() => import('@/pages/SearchResults'));
 const AdminRoomHunting = lazy(() => import('@/pages/AdminRoomHunting'));
+const AdminNpsiFunding = lazy(() => import('@/pages/AdminNpsiFunding'));
 const BloodBecomeDonor = lazy(() => import('@/pages/BloodBecomeDonor'));
 const BloodRequest = lazy(() => import('@/pages/BloodRequest'));
 const BloodRequests = lazy(() => import('@/pages/BloodRequests'));
@@ -181,6 +183,7 @@ const AuthenticatedApp = () => {
           <Route path="/portal/events" element={<MemberEvents />} />
           <Route path="/portal/event-kharcha" element={<FamilyOnly><MemberEventKharcha /></FamilyOnly>} />
           <Route path="/portal/room-hunting" element={<MyRoomHunting />} />
+          <Route path="/portal/npsi-funding" element={<MyNpsiFunding />} />
           <Route path="/portal/notifications" element={<Notifications />} />
           <Route path="/portal/settings" element={<Settings />} />
           <Route path="/portal/feedback" element={<Feedback />} />
@@ -218,6 +221,8 @@ const AuthenticatedApp = () => {
           <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/news" element={<AdminNews />} />
           <Route path="/admin/room-hunting" element={<AdminRoomHunting />} />
+          <Route path="/admin/npsi-funding" element={<AdminNpsiFunding />} />
+          <Route path="/admin/npsi-funding/:view" element={<AdminNpsiFunding />} />
           <Route path="/admin/blood-requests" element={<AdminBloodRequests />} />
           <Route path="/admin/audit-log" element={<AdminAuditLog />} />
           <Route path="/admin/family-members" element={<AdminFamilyMembers />} />
