@@ -21,14 +21,15 @@ const withPolicy = async (page) => {
 };
 const violations = (page) => page.evaluate(() => window.__cspViolations);
 
-test('the policy is enforced (not report-only) and keeps scripts to this site and reCAPTCHA', () => {
+test('the policy is enforced (not report-only) and keeps scripts to this site, reCAPTCHA and Razorpay Checkout (NPSI Funding)', () => {
   expect(POLICY).toBeTruthy();
-  expect(POLICY).toContain("script-src 'self' https://www.google.com https://www.gstatic.com https://www.recaptcha.net;");
+  expect(POLICY).toContain("script-src 'self' https://www.google.com https://www.gstatic.com https://www.recaptcha.net https://checkout.razorpay.com;");
+  expect(POLICY).toContain('frame-src https://www.youtube-nocookie.com https://www.google.com https://www.recaptcha.net https://api.razorpay.com https://checkout.razorpay.com;');
   expect(POLICY).toContain("object-src 'none'");
   expect(POLICY).toContain("frame-ancestors 'none'");
 });
 
-for (const path of ['/', '/about', '/events', '/news', '/room-hunting', '/medical', '/career-business', '/community-services', '/sagun', '/contact', '/login', '/register-account'])
+for (const path of ['/', '/about', '/events', '/news', '/room-hunting', '/medical', '/career-business', '/community-services', '/sagun', '/contact', '/login', '/register-account', '/core-team'])
   test(`public page ${path} runs under the policy`, async ({ page }) => {
     await withPolicy(page);
     await mockApi(page, { 'GET /auth/me': NOT_LOGGED_IN });
@@ -38,7 +39,7 @@ for (const path of ['/', '/about', '/events', '/news', '/room-hunting', '/medica
     expect(await violations(page)).toEqual([]);
   });
 
-for (const path of ['/admin', '/admin/families', '/admin/event-finance', '/admin/page-content'])
+for (const path of ['/admin', '/admin/families', '/admin/event-finance', '/admin/page-content', '/admin/npsi-funding', '/admin/npsi-funding/reports'])
   test(`admin page ${path} runs under the policy`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await withPolicy(page);

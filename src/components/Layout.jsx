@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Home, Users, CalendarDays, Bell, Settings, LogOut, Menu, X, Globe, MessageSquare, Wallet, House, ShieldCheck, Cake } from "lucide-react";
+import { Home, Users, CalendarDays, Bell, Settings, LogOut, Menu, X, Globe, MessageSquare, Wallet, House, ShieldCheck, Cake, HandCoins } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { isFamilyOnlyPath } from "@/lib/student-flow";
 import LanguageToggle from "@/components/LanguageToggle";
@@ -29,6 +29,8 @@ export default function Layout() {
     { label: t("portal.events"), path: "/portal/events", icon: CalendarDays },
     { label: t("portal.eventKharcha"), path: "/portal/event-kharcha", icon: Wallet },
     { label: t("portal.roomHunting"), path: "/portal/room-hunting", icon: House },
+    // NPSI Funding: Core Team members' monthly contribution, its approval and receipts (kept off the phone's bottom bar).
+    { label: t("portal.npsiFunding"), path: "/portal/npsi-funding", icon: HandCoins, bottom: false },
     { label: t("portal.notifications"), path: "/portal/notifications", icon: Bell },
     { label: t("portal.feedback"), path: "/portal/feedback", icon: MessageSquare, bottom: false },
     { label: t("portal.settings"), path: "/portal/settings", icon: Settings },
